@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { TakaMascot } from "@/components/TakaMascot";
 
 const STEPS = [
   "Membaca skala sendok & piring...",
@@ -27,22 +26,27 @@ export function AnalyzingStepper({ previewUrl }: AnalyzingStepperProps) {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col justify-between bg-canvas p-5">
+    <div className="flex min-h-dvh flex-col justify-between bg-canvas p-5 text-ink">
       <div className="flex items-center justify-between pt-2">
         <div>
-          <span className="inline-flex rounded-full bg-emeraldBrand-soft px-3 py-1 text-[11px] font-semibold text-emeraldBrand">
+          <span className="inline-flex rounded-full bg-bento-lavender px-3 py-1 text-[11px] font-extrabold text-[#111111]">
             Kalibrasi TKPI
           </span>
-          <h1 className="mt-2 text-[22px] font-bold tracking-[-0.02em] text-ink">
+          <h1 className="mt-2 text-[22px] font-extrabold tracking-[-0.03em] text-ink">
             Memproses Piringmu
           </h1>
         </div>
-        <TakaMascot mood="thinking" size={64} />
+        <img
+          src="/assets/3d/robot-ai.png"
+          alt=""
+          aria-hidden="true"
+          className="bento-3d-shadow h-16 w-14 select-none object-contain"
+        />
       </div>
 
       <div className="my-auto space-y-4 py-6">
         {previewUrl ? (
-          <div className="overflow-hidden rounded-3xl bg-surface p-2 shadow-soft">
+          <div className="overflow-hidden rounded-3xl border border-hairline bg-surface p-2 shadow-soft">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
@@ -52,7 +56,7 @@ export function AnalyzingStepper({ previewUrl }: AnalyzingStepperProps) {
           </div>
         ) : null}
 
-        <div className="divide-y divide-slate-100 rounded-3xl bg-surface px-5 py-2 shadow-soft">
+        <div className="divide-y divide-hairline rounded-3xl border border-hairline bg-surface px-5 py-2 shadow-soft">
           {STEPS.map((label, idx) => {
             const isDone = idx < activeIndex;
             const isCurrent = idx === activeIndex;
@@ -61,20 +65,20 @@ export function AnalyzingStepper({ previewUrl }: AnalyzingStepperProps) {
               <div key={label} className="flex items-center gap-3.5 py-3.5">
                 <div
                   className={[
-                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-semibold tabular-nums",
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-extrabold tabular-nums",
                     isDone
-                      ? "bg-emeraldBrand text-white"
+                      ? "bg-bento-lavender text-[#111111]"
                       : isCurrent
-                        ? "bg-emeraldBrand-soft text-emeraldBrand"
+                        ? "bg-bento-yellow text-[#111111]"
                         : "bg-subtle text-ink-secondary",
                   ].join(" ")}
                 >
                   {isDone ? (
-                    <Check className="h-4 w-4" strokeWidth={2.2} />
+                    <Check className="h-4 w-4" strokeWidth={2.5} />
                   ) : isCurrent ? (
                     <Loader2
                       className="h-4 w-4 animate-spin"
-                      strokeWidth={2}
+                      strokeWidth={2.2}
                     />
                   ) : (
                     idx + 1
@@ -84,7 +88,7 @@ export function AnalyzingStepper({ previewUrl }: AnalyzingStepperProps) {
                   className={[
                     "text-[14px]",
                     isCurrent || isDone
-                      ? "font-semibold text-ink"
+                      ? "font-bold text-ink"
                       : "font-medium text-ink-secondary",
                   ].join(" ")}
                 >

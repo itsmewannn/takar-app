@@ -19,32 +19,32 @@ function CategoryPastelIcon({ category }: { category: FoodCategory }) {
   switch (category) {
     case "protein_hewani":
       return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emeraldBrand-soft text-emeraldBrand">
-          <Drumstick className="h-4 w-4" strokeWidth={1.8} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFD0E3] text-[#9D174D]">
+          <Drumstick className="h-4 w-4" strokeWidth={2} />
         </div>
       );
     case "protein_nabati":
       return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emeraldBrand-soft text-emeraldBrand">
-          <Leaf className="h-4 w-4" strokeWidth={1.8} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C4F7E2] text-[#0F5132]">
+          <Leaf className="h-4 w-4" strokeWidth={2} />
         </div>
       );
     case "karbo":
       return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-carbs-soft text-carbs">
-          <Wheat className="h-4 w-4" strokeWidth={1.8} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FCE596] text-[#B45309]">
+          <Wheat className="h-4 w-4" strokeWidth={2} />
         </div>
       );
     case "sayur":
       return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fat-soft text-fat">
-          <Salad className="h-4 w-4" strokeWidth={1.8} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D4E7FF] text-[#1E40AF]">
+          <Salad className="h-4 w-4" strokeWidth={2} />
         </div>
       );
     default:
       return (
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-terracotta-soft text-terracotta">
-          <Flame className="h-4 w-4" strokeWidth={1.8} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6DDFF] text-[#4C1D95]">
+          <Flame className="h-4 w-4" strokeWidth={2} />
         </div>
       );
   }
@@ -77,7 +77,7 @@ export function TkpiExplorerList({ foods }: TkpiExplorerListProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari bahan lokal di tabel TKPI..."
-          className="h-11 w-full rounded-2xl bg-canvas pl-10 pr-4 text-[14px] text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-2 focus:ring-emeraldBrand/30"
+          className="h-11 w-full rounded-2xl bg-canvas pl-10 pr-4 text-[14px] text-ink placeholder:text-ink-secondary focus:outline-none focus:ring-2 focus:ring-bento-lavender/45"
         />
       </div>
 
@@ -94,7 +94,7 @@ export function TkpiExplorerList({ foods }: TkpiExplorerListProps) {
         ))}
       </div>
 
-      <div className="mt-3 divide-y divide-slate-100">
+      <div className="mt-3 divide-y divide-hairline">
         {results.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-ink-secondary">
             Tidak ditemukan entri TKPI untuk kata kunci tersebut.
@@ -108,7 +108,7 @@ export function TkpiExplorerList({ foods }: TkpiExplorerListProps) {
               <CategoryPastelIcon category={food.category} />
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold text-ink">
+                <p className="truncate text-[14px] font-bold text-ink">
                   {food.name}
                 </p>
                 <p className="mt-0.5 font-mono text-[11px] tabular-nums text-ink-secondary">
@@ -118,7 +118,7 @@ export function TkpiExplorerList({ foods }: TkpiExplorerListProps) {
               </div>
 
               <div className="shrink-0 text-right font-mono tabular-nums">
-                <p className="text-[14px] font-bold text-emeraldBrand">
+                <p className="text-[14px] font-extrabold text-[#6D4AFF] dark:text-bento-lavender">
                   {food.protein_per_100g}g P
                 </p>
                 <p className="text-[11px] font-medium text-ink-secondary">

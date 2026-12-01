@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEFAULT_TKPI_FOODS } from "@/lib/mock-fallback";
+import { getRuntimeTkpiCatalog } from "@/lib/admin-catalog-store";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { searchTkpiFoods } from "@/lib/tkpi-matcher";
 import type { FoodCategory, TkpiFood } from "@/types/nutrition.types";
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     : "semua";
 
   const supabase = getSupabaseServerClient();
-  let catalog: TkpiFood[] = DEFAULT_TKPI_FOODS;
+  let catalog: TkpiFood[] = getRuntimeTkpiCatalog();
   let source: "supabase" | "local_fallback" = "local_fallback";
 
   if (supabase) {

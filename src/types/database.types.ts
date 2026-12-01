@@ -75,6 +75,10 @@ export type GoalProgramType = "cutting" | "bulking" | "rekomposisi";
 export interface UserProfileRow {
   user_id: string;
   display_name: string | null;
+  username?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+  avatar_preset?: string | null;
   gender: GenderType;
   age: number;
   weight_kg: number;

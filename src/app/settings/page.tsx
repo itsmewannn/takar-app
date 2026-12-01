@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Flame, LogOut, ScanLine, UserCheck } from "lucide-react";
+import { ArrowLeft, ChevronRight, Flame, LogOut, ScanLine } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { BentoInlineLoader } from "@/components/SplashScreen";
+import { UserAvatar } from "@/components/UserAvatar";
 import { TargetForm } from "@/components/settings/TargetForm";
 import { TkpiExplorerList } from "@/components/settings/TkpiExplorerList";
 import { DEFAULT_TKPI_FOODS } from "@/lib/mock-fallback";
@@ -27,9 +29,11 @@ export default function SettingsPage() {
 
   const userId = user?.id ?? "";
   const targetCacheKey = userId ? `takar_target_v2_${userId}` : "";
+  const fetchedForUserRef = React.useRef<string>("");
 
   React.useEffect(() => {
-    if (!userId) return;
+    if (!userId || fetchedForUserRef.current === userId) return;
+    fetchedForUserRef.current = userId;
 
     try {
       const localRaw = localStorage.getItem(targetCacheKey);
@@ -112,10 +116,12 @@ export default function SettingsPage() {
     }
   };
 
-  if (!user) return null;
+  if (!user) {
+    return <BentoInlineLoader message="Memuat Pengaturan & Tabel TKPI..." />;
+  }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-12">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-32">
       {/* Top Header */}
       <header className="flex items-center gap-3 px-5 pb-3 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <Link
@@ -139,9 +145,13 @@ export default function SettingsPage() {
         {/* Kartu Akun TAKAR & Tombol Logout */}
         <section className="flex items-center justify-between gap-3 rounded-3xl bg-surface p-4 shadow-soft">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emeraldBrand-soft text-emeraldBrand">
-              <UserCheck className="h-5 w-5" strokeWidth={1.8} />
-            </div>
+            <UserAvatar
+              name={user.name}
+              avatarUrl={user.avatarUrl}
+              avatarPreset={user.avatarPreset}
+              sizeClass="h-11 w-11"
+              textClass="text-[14px]"
+            />
             <div className="min-w-0">
               <p className="truncate text-[14px] font-bold text-ink">
                 {user.name}
@@ -165,22 +175,22 @@ export default function SettingsPage() {
         {/* Pintasan ke 3D Body Scanner & Profil Tubuh */}
         <Link
           href="/profile"
-          className="flex items-center justify-between gap-3 rounded-3xl bg-[#0B1220] p-4 text-white shadow-soft transition-transform active:scale-[0.99]"
+          className="flex items-center justify-between gap-3 rounded-3xl border border-[#2B2446] bg-[#131022] p-4 text-white shadow-soft transition-transform active:scale-[0.99]"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-cyan-300 ring-1 ring-cyan-400/30">
-              <ScanLine className="h-5 w-5" strokeWidth={1.8} />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bento-lavender text-[#111111]">
+              <ScanLine className="h-5 w-5" strokeWidth={2} />
             </div>
             <div>
-              <p className="text-[14px] font-bold text-white">
-                Buka 3D Body Scanner &amp; Program
+              <p className="text-[14px] font-extrabold text-white">
+                Buka 3D Bio-Scanner &amp; Program
               </p>
-              <p className="text-[12px] text-slate-300">
+              <p className="text-[12px] text-[#A39DC0]">
                 Kalibrasi ulang BB, TB, BMI &amp; rumus Mifflin-St Jeor
               </p>
             </div>
           </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-cyan-300" strokeWidth={1.8} />
+          <ChevronRight className="h-5 w-5 shrink-0 text-bento-pink" strokeWidth={2} />
         </Link>
 
         {/* Form Target Makro */}
@@ -220,8 +230,8 @@ export default function SettingsPage() {
                   className={[
                     "font-mono text-[11px] font-bold tabular-nums",
                     mod.extra_kcal_per_100g === 0
-                      ? "text-emeraldBrand"
-                      : "text-terracotta",
+                      ? "text-[#0F766E] dark:text-bento-mint"
+                      : "text-[#E11D74] dark:text-bento-pink",
                   ].join(" ")}
                 >
                   +{mod.extra_kcal_per_100g} kkal
@@ -237,7 +247,7 @@ export default function SettingsPage() {
             <h2 className="text-[16px] font-bold text-ink">
               Database Makanan TKPI
             </h2>
-            <span className="rounded-full bg-emeraldBrand-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emeraldBrand">
+            <span className="rounded-full bg-bento-mint px-3 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[#111111]">
               {foods.length} item
             </span>
           </div>

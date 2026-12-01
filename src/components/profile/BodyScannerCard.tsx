@@ -5,12 +5,12 @@ import {
   Activity,
   Check,
   Flame,
+  Loader2,
   Scale,
-  ShieldCheck,
+  Shield,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import {
   ACTIVITY_MULTIPLIERS,
   calculateBodyMetricsAndTargets,
@@ -41,155 +41,12 @@ function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
 }
 
-/**
- * Menghasilkan path SVG siluet anatomis proporsional (berbeda Pria vs Wanita)
- * serta titik anchor bahu, pinggang, dan pinggul yang bermorfosis secara halus
- * mengikuti perubahan BMI, Berat Badan, dan Tinggi Badan.
- */
-function buildAnatomicalBodyGeometry(params: {
-  gender: GenderType;
-  bmi: number;
-}) {
-  const { gender, bmi } = params;
-  // Normalisasi faktor massa tubuh (-0.30 pada BMI 16 hingga +0.95 pada BMI 36+)
-  const massFactor = clamp((bmi - 21.5) / 14.5, -0.3, 0.95);
-
-  const cx = 170;
-
-  if (gender === "pria") {
-    const neckHalf = 7.5 + Math.max(0, massFactor * 2.2);
-    const shoulderHalf = 28.5 + massFactor * 6.8;
-    const chestHalf = 23.5 + massFactor * 8.5;
-    const waistHalf = 17.5 + Math.max(-1.8, massFactor * 13.5);
-    const hipHalf = 19.5 + Math.max(-1.2, massFactor * 9.5);
-    const thighOuter = 18.5 + Math.max(-1, massFactor * 8.5);
-    const ankleOuter = 11.5 + Math.max(0, massFactor * 2.2);
-    const armOuter = shoulderHalf + 7.5 + Math.max(0, massFactor * 4.2);
-
-    const torsoArmsAndLegsPath = [
-      // Leher kiri -> Bahu kiri -> Lengan luar kiri
-      `M ${cx - neckHalf} 68`,
-      `C ${cx - neckHalf - 4} 73, ${cx - shoulderHalf + 4} 74, ${cx - shoulderHalf} 80`,
-      `C ${cx - armOuter} 88, ${cx - armOuter - 2} 118, ${cx - armOuter + 1} 148`,
-      `C ${cx - armOuter + 2} 153, ${cx - armOuter + 8} 153, ${cx - armOuter + 9} 147`,
-      // Lengan dalam kiri -> Ketiak -> Dada -> Pinggang -> Pinggul
-      `L ${cx - chestHalf - 2} 102`,
-      `C ${cx - chestHalf} 115, ${cx - waistHalf} 126, ${cx - waistHalf} 138`,
-      `C ${cx - waistHalf} 149, ${cx - hipHalf} 156, ${cx - hipHalf} 166`,
-      // Paha luar kiri -> Betis -> Pergelangan kaki kiri
-      `C ${cx - thighOuter - 1} 188, ${cx - thighOuter + 2} 214, ${cx - ankleOuter - 2} 244`,
-      `L ${cx - 4.5} 244`,
-      // Kaki dalam kiri -> Selangkangan -> Kaki dalam kanan
-      `L ${cx - 3.2} 174`,
-      `Q ${cx} 171 ${cx + 3.2} 174`,
-      `L ${cx + 4.5} 244`,
-      `L ${cx + ankleOuter + 2} 244`,
-      // Betis kanan -> Paha luar kanan -> Pinggul -> Pinggang -> Dada -> Ketiak kanan
-      `C ${cx + thighOuter - 2} 214, ${cx + thighOuter + 1} 188, ${cx + hipHalf} 166`,
-      `C ${cx + hipHalf} 156, ${cx + waistHalf} 149, ${cx + waistHalf} 138`,
-      `C ${cx + waistHalf} 126, ${cx + chestHalf} 115, ${cx + chestHalf + 2} 102`,
-      // Lengan dalam kanan -> Tangan kanan -> Bahu kanan -> Leher kanan
-      `L ${cx + armOuter - 9} 147`,
-      `C ${cx + armOuter - 8} 153, ${cx + armOuter - 2} 153, ${cx + armOuter - 1} 148`,
-      `C ${cx + armOuter + 2} 118, ${cx + armOuter} 88, ${cx + shoulderHalf} 80`,
-      `C ${cx + shoulderHalf - 4} 74, ${cx + neckHalf + 4} 73, ${cx + neckHalf} 68`,
-      "Z",
-    ].join(" ");
-
-    return {
-      headRx: 12.2 + Math.max(0, massFactor * 1.6),
-      headRy: 15,
-      headCy: 50,
-      bodyPath: torsoArmsAndLegsPath,
-      shoulderAnchor: { x: cx - shoulderHalf, y: 82 },
-      waistAnchor: { x: cx + waistHalf, y: 138 },
-      hipAnchor: { x: cx + hipHalf, y: 165 },
-      shoulderSpan: shoulderHalf * 2,
-      waistSpan: waistHalf * 2,
-      hipSpan: hipHalf * 2,
-    };
-  }
-
-  // Siluet Anatomis Wanita (bahu lebih lembut, lekuk pinggang tegas, proporsi pinggul alami)
-  const neckHalf = 6.4 + Math.max(0, massFactor * 1.8);
-  const shoulderHalf = 22.8 + massFactor * 5.2;
-  const bustHalf = 20.5 + massFactor * 7.8;
-  const waistHalf = 14.2 + Math.max(-1.4, massFactor * 11.2);
-  const hipHalf = 23.2 + Math.max(-1.2, massFactor * 10.8);
-  const thighOuter = 20.5 + Math.max(-1, massFactor * 9.2);
-  const ankleOuter = 9.8 + Math.max(0, massFactor * 2.0);
-  const armOuter = shoulderHalf + 6.5 + Math.max(0, massFactor * 3.8);
-
-  const femalePath = [
-    `M ${cx - neckHalf} 69`,
-    `C ${cx - neckHalf - 3} 74, ${cx - shoulderHalf + 3} 75, ${cx - shoulderHalf} 82`,
-    `C ${cx - armOuter} 91, ${cx - armOuter - 1} 119, ${cx - armOuter + 2} 147`,
-    `C ${cx - armOuter + 3} 152, ${cx - armOuter + 8} 152, ${cx - armOuter + 9} 146`,
-    `L ${cx - bustHalf - 1} 103`,
-    `C ${cx - bustHalf} 114, ${cx - waistHalf} 124, ${cx - waistHalf} 135`,
-    `C ${cx - waistHalf} 146, ${cx - hipHalf - 1} 153, ${cx - hipHalf} 166`,
-    `C ${cx - thighOuter - 1} 188, ${cx - thighOuter + 3} 214, ${cx - ankleOuter - 1} 244`,
-    `L ${cx - 4} 244`,
-    `L ${cx - 2.6} 173`,
-    `Q ${cx} 170 ${cx + 2.6} 173`,
-    `L ${cx + 4} 244`,
-    `L ${cx + ankleOuter + 1} 244`,
-    `C ${cx + thighOuter - 3} 214, ${cx + thighOuter + 1} 188, ${cx + hipHalf} 166`,
-    `C ${cx + hipHalf + 1} 153, ${cx + waistHalf} 146, ${cx + waistHalf} 135`,
-    `C ${cx + waistHalf} 124, ${cx + bustHalf} 114, ${cx + bustHalf + 1} 103`,
-    `L ${cx + armOuter - 9} 146`,
-    `C ${cx + armOuter - 8} 152, ${cx + armOuter - 3} 152, ${cx + armOuter - 2} 147`,
-    `C ${cx + armOuter + 1} 119, ${cx + armOuter} 91, ${cx + shoulderHalf} 82`,
-    `C ${cx + shoulderHalf - 3} 75, ${cx + neckHalf + 3} 74, ${cx + neckHalf} 69`,
-    "Z",
-  ].join(" ");
-
-  return {
-    headRx: 11.4 + Math.max(0, massFactor * 1.4),
-    headRy: 14.4,
-    headCy: 51,
-    bodyPath: femalePath,
-    shoulderAnchor: { x: cx - shoulderHalf, y: 83 },
-    waistAnchor: { x: cx + waistHalf, y: 135 },
-    hipAnchor: { x: cx + hipHalf, y: 165 },
-    shoulderSpan: shoulderHalf * 2,
-    waistSpan: waistHalf * 2,
-    hipSpan: hipHalf * 2,
-  };
+function formatBmiCategoryId(cat: string): string {
+  if (cat === "Underweight") return "Kurus";
+  if (cat === "Overweight") return "Berlebih";
+  if (cat === "Obese") return "Obesitas";
+  return "Ideal";
 }
-
-const PROGRAM_CARDS: Array<{
-  key: GoalProgramType;
-  title: string;
-  tag: string;
-  description: string;
-  icon: typeof TrendingDown;
-}> = [
-  {
-    key: "cutting",
-    title: "Diet / Cutting",
-    tag: "-350 kkal",
-    description:
-      "Defisit kalori terukur dengan protein tinggi (2.1g/kg) untuk memangkas lemak sambil menjaga otot.",
-    icon: TrendingDown,
-  },
-  {
-    key: "rekomposisi",
-    title: "Rekomposisi",
-    tag: "Maintenance",
-    description:
-      "Kalori seimbang setara TDEE dengan fokus protein tinggi (2.0g/kg) agar tubuh makin padat & proporsional.",
-    icon: ShieldCheck,
-  },
-  {
-    key: "bulking",
-    title: "Bulking Bersih",
-    tag: "+300 kkal",
-    description:
-      "Surplus kalori terkontrol +300 kkal dengan karbohidrat & protein optimal untuk menaikkan massa otot.",
-    icon: TrendingUp,
-  },
-];
 
 export function BodyScannerCard({
   initialProfile,
@@ -199,7 +56,7 @@ export function BodyScannerCard({
   const rawUid = React.useId().replace(/:/g, "");
 
   const [gender, setGender] = React.useState<GenderType>(
-    initialProfile?.gender ?? "pria"
+    initialProfile?.gender ?? "wanita"
   );
   const [age, setAge] = React.useState<number>(initialProfile?.age ?? 25);
   const [weightKg, setWeightKg] = React.useState<number>(
@@ -208,10 +65,9 @@ export function BodyScannerCard({
   const [heightCm, setHeightCm] = React.useState<number>(
     initialProfile?.height_cm ?? 170
   );
-  const [activityLevel, setActivityLevel] =
-    React.useState<ActivityLevelType>(
-      initialProfile?.activity_level ?? "moderate"
-    );
+  const [activityLevel, setActivityLevel] = React.useState<ActivityLevelType>(
+    initialProfile?.activity_level ?? "moderate"
+  );
   const [goalProgram, setGoalProgram] = React.useState<GoalProgramType>(
     initialProfile?.goal_program ?? "rekomposisi"
   );
@@ -250,7 +106,6 @@ export function BodyScannerCard({
     [gender, age, weightKg, heightCm, activityLevel, goalProgram]
   );
 
-  // Kalkulasi preview per kartu program secara real-time
   const programPreviews = React.useMemo(() => {
     return {
       cutting: calculateBodyMetricsAndTargets({
@@ -280,22 +135,12 @@ export function BodyScannerCard({
     };
   }, [gender, age, weightKg, heightCm, activityLevel]);
 
-  const geometry = React.useMemo(
-    () => buildAnatomicalBodyGeometry({ gender, bmi: metrics.bmi }),
-    [gender, metrics.bmi]
-  );
+  // Proporsi visual karakter 3D responsif terhadap perubahan BMI & tinggi badan
+  const widthScale = clamp(0.92 + ((metrics.bmi - 22) / 18) * 0.2, 0.88, 1.16);
+  const heightScale = clamp(0.92 + ((heightCm - 165) / 55) * 0.12, 0.89, 1.07);
 
-  // Skala vertikal proporsional terhadap tinggi badan (140cm -> 0.89, 170cm -> 1.0, 200cm -> 1.09)
-  const heightScale = clamp(0.88 + ((heightCm - 140) / 60) * 0.2, 0.86, 1.1);
-
-  const bmiToneColor =
-    metrics.bmiCategory === "Ideal"
-      ? "#34D399"
-      : metrics.bmiCategory === "Underweight"
-        ? "#38BDF8"
-        : metrics.bmiCategory === "Overweight"
-          ? "#FBBF24"
-          : "#F87171";
+  const weightProgressPct = clamp(((weightKg - 35) / (150 - 35)) * 100, 0, 100);
+  const heightProgressPct = clamp(((heightCm - 135) / (210 - 135)) * 100, 0, 100);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -320,33 +165,37 @@ export function BodyScannerCard({
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
       {/* ====================================================================
-          STAGE 1: DARK 3D BODY SCANNER HOLOGRAPHIC CARD
+          STAGE 1: DEEP PURPLE-DARK 3D BIO-SCANNER CARD (#131022)
           ==================================================================== */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#0B1220] p-5 text-white shadow-[0_20px_50px_rgb(11,18,32,0.26)] ring-1 ring-white/10">
-        {/* Background Radial Glow */}
+      <section className="relative overflow-hidden rounded-[30px] border border-[#2A2346] bg-[#131022] p-5 text-white shadow-[0_22px_54px_rgba(8,5,22,0.58)]">
+        {/* Soft Pastel Purple Ambient Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/10 blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-[38%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B8A4FF]/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-[62%] h-40 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF85B3]/12 blur-3xl"
         />
 
-        {/* Scanner Top Bar & Gender Switcher */}
+        {/* Header Scanner: Pill Lavender "3D BIO-SCANNER" & Toggle Pria/Wanita Soft Pink */}
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 ring-1 ring-white/10">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
-            <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#B8A4FF] px-3.5 py-1.5 text-[#111111] shadow-[0_6px_18px_rgba(184,164,255,0.28)]">
+            <span className="h-2 w-2 rounded-full bg-white" />
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#111111]">
               3D BIO-SCANNER
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.07] p-1 ring-1 ring-white/10">
+          <div className="grid grid-cols-2 gap-1 rounded-full border border-[#30294E] bg-[#1E1933] p-1">
             <button
               type="button"
               onClick={() => setGender("pria")}
               className={[
-                "rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all",
+                "rounded-full px-3.5 py-1 text-[12px] transition-all duration-200",
                 gender === "pria"
-                  ? "bg-cyan-400 text-[#0B1220] shadow-[0_0_16px_rgba(34,211,238,0.45)]"
-                  : "text-slate-300 hover:text-white",
+                  ? "bg-[#FF85B3] font-extrabold text-[#111111] shadow-[0_4px_14px_rgba(255,133,179,0.4)]"
+                  : "font-semibold text-[#A7A0C4] hover:text-white",
               ].join(" ")}
             >
               Pria
@@ -355,10 +204,10 @@ export function BodyScannerCard({
               type="button"
               onClick={() => setGender("wanita")}
               className={[
-                "rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all",
+                "rounded-full px-3.5 py-1 text-[12px] transition-all duration-200",
                 gender === "wanita"
-                  ? "bg-cyan-400 text-[#0B1220] shadow-[0_0_16px_rgba(34,211,238,0.45)]"
-                  : "text-slate-300 hover:text-white",
+                  ? "bg-[#FF85B3] font-extrabold text-[#111111] shadow-[0_4px_14px_rgba(255,133,179,0.4)]"
+                  : "font-semibold text-[#A7A0C4] hover:text-white",
               ].join(" ")}
             >
               Wanita
@@ -366,370 +215,272 @@ export function BodyScannerCard({
           </div>
         </div>
 
-        {/* 3D Hologram SVG Stage dengan Callout Pengukuran */}
-        <div className="relative z-10 mt-2 flex items-center justify-center">
+        {/* ==================================================================
+            VISUAL 3D CARTOON AVATAR + PLATFORM 3D UNGU PASTEL + CALLOUT METRIK
+            ================================================================== */}
+        <div className="relative z-10 mx-auto mt-3 h-[304px] w-full max-w-[356px] select-none">
+          {/* Panggung 3D Platform Ungu Pastel Bercahaya (SVG Bawah) */}
           <svg
-            viewBox="0 0 340 282"
-            className="h-[272px] w-full max-w-[360px] select-none"
+            viewBox="0 0 356 120"
+            className="pointer-events-none absolute bottom-5 left-0 h-[112px] w-full"
             fill="none"
-            role="img"
-            aria-label={`Visualisasi pemindai tubuh 3D ${gender}`}
+            aria-hidden="true"
           >
             <defs>
+              <radialGradient
+                id={`${rawUid}-plat-glow`}
+                cx="50%"
+                cy="52%"
+                r="50%"
+              >
+                <stop offset="0%" stopColor="#E9D5FF" stopOpacity="0.48" />
+                <stop offset="55%" stopColor="#B8A4FF" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#B8A4FF" stopOpacity="0" />
+              </radialGradient>
+
               <linearGradient
-                id={`${rawUid}-holo-fill`}
-                x1="170"
-                y1="36"
-                x2="170"
-                y2="246"
+                id={`${rawUid}-plat-side`}
+                x1="88"
+                y1="56"
+                x2="268"
+                y2="82"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.42" />
-                <stop offset="50%" stopColor="#22D3EE" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#0284C7" stopOpacity="0.34" />
+                <stop offset="0%" stopColor="#7E67D4" />
+                <stop offset="50%" stopColor="#B8A4FF" />
+                <stop offset="100%" stopColor="#7059C4" />
               </linearGradient>
 
               <linearGradient
-                id={`${rawUid}-cone-glow`}
-                x1="170"
-                y1="256"
-                x2="170"
-                y2="95"
+                id={`${rawUid}-plat-top`}
+                x1="178"
+                y1="38"
+                x2="178"
+                y2="74"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
-              </linearGradient>
-
-              <linearGradient
-                id={`${rawUid}-laser-band`}
-                x1="95"
-                y1="0"
-                x2="245"
-                y2="0"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop offset="0%" stopColor="#22D3EE" stopOpacity="0" />
-                <stop offset="20%" stopColor="#22D3EE" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#ECFEFF" stopOpacity="1" />
-                <stop offset="80%" stopColor="#22D3EE" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
+                <stop offset="0%" stopColor="#E4D7FF" />
+                <stop offset="55%" stopColor="#B8A4FF" />
+                <stop offset="100%" stopColor="#9B82F3" />
               </linearGradient>
             </defs>
 
-            {/* Garis Grid Ruang Kalibrasi Vertikal & Horizontal Tipis */}
-            <line
-              x1="170"
-              y1="22"
-              x2="170"
-              y2="256"
-              stroke="#22D3EE"
-              strokeOpacity="0.1"
-              strokeDasharray="3 4"
-            />
-            <line
-              x1="48"
-              y1="84"
-              x2="292"
-              y2="84"
-              stroke="#22D3EE"
-              strokeOpacity="0.07"
-            />
-            <line
-              x1="48"
-              y1="140"
-              x2="292"
-              y2="140"
-              stroke="#22D3EE"
-              strokeOpacity="0.07"
-            />
-            <line
-              x1="48"
-              y1="196"
-              x2="292"
-              y2="196"
-              stroke="#22D3EE"
-              strokeOpacity="0.07"
+            {/* Aura Ungu Lembut di Bawah Podium */}
+            <ellipse
+              cx="178"
+              cy="72"
+              rx="116"
+              ry="34"
+              fill={`url(#${rawUid}-plat-glow)`}
             />
 
-            {/* Sorotan Cahaya Kerucut dari Platform 360° */}
-            <polygon
-              points="102,254 238,254 214,88 126,88"
-              fill={`url(#${rawUid}-cone-glow)`}
+            {/* Cincin Orbit Putus-Putus Luar */}
+            <ellipse
+              cx="178"
+              cy="69"
+              rx="102"
+              ry="26"
+              stroke="#C4B5FD"
+              strokeOpacity="0.65"
+              strokeWidth="1.6"
+              strokeDasharray="10 8"
+              className="animate-scanner-ring"
             />
 
-            {/* Piringan Platform 360° Bercahaya Cyan */}
-            <g>
-              <ellipse
-                cx="170"
-                cy="256"
-                rx="74"
-                ry="15"
-                fill="#083344"
-                fillOpacity="0.65"
-                stroke="#22D3EE"
-                strokeOpacity="0.55"
-                strokeWidth="1.4"
-              />
-              <ellipse
-                cx="170"
-                cy="256"
-                rx="58"
-                ry="11"
-                stroke="#67E8F9"
-                strokeOpacity="0.85"
-                strokeWidth="1.5"
-                strokeDasharray="8 6"
-                className="animate-scanner-ring"
-              />
-              <ellipse
-                cx="170"
-                cy="256"
-                rx="34"
-                ry="6"
-                fill="#22D3EE"
-                fillOpacity="0.22"
-              />
-              <text
-                x="170"
-                y="277"
-                textAnchor="middle"
-                fill="#67E8F9"
-                fillOpacity="0.7"
-                fontSize="8.5"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                360° HOLOGRAPHIC PLATFORM
-              </text>
-            </g>
+            {/* Silinder Bawah Podium 3D */}
+            <path
+              d="M98 62 L98 73 A80 20 0 0 0 258 73 L258 62 Z"
+              fill={`url(#${rawUid}-plat-side)`}
+            />
+            <ellipse
+              cx="178"
+              cy="62"
+              rx="80"
+              ry="20"
+              fill={`url(#${rawUid}-plat-top)`}
+              stroke="#F3E8FF"
+              strokeWidth="1.4"
+            />
 
-            {/* Grup Siluet Tubuh Proporsional dengan Real-Time Morphing */}
-            <g
+            {/* Cincin Cahaya Neon-Pastel Pink-Ungu di Atas Podium */}
+            <path
+              d="M112 54 L112 61 A66 15.5 0 0 0 244 61 L244 54 Z"
+              fill="#9077E6"
+            />
+            <ellipse
+              cx="178"
+              cy="54"
+              rx="66"
+              ry="15.5"
+              fill="#C7B6FF"
+              stroke="#FFE4F2"
+              strokeWidth="1.8"
+            />
+            <ellipse
+              cx="178"
+              cy="54"
+              rx="50"
+              ry="11"
+              stroke="#FF85B3"
+              strokeOpacity="0.85"
+              strokeWidth="1.6"
+            />
+          </svg>
+
+          {/* Karakter 3D Ramah Berdiri di Atas Platform */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-[42px] flex justify-center">
+            <img
+              key={gender}
+              src={
+                gender === "wanita"
+                  ? "/assets/3d/bio-female.png"
+                  : "/assets/3d/bio-male.png"
+              }
+              alt={
+                gender === "wanita"
+                  ? "Karakter 3D Bio-Scanner Wanita"
+                  : "Karakter 3D Bio-Scanner Pria"
+              }
               style={{
-                transform: `translate(170px, 248px) scale(1, ${heightScale}) translate(-170px, -248px)`,
+                transform: `scale(${widthScale.toFixed(3)}, ${heightScale.toFixed(3)})`,
+                transformOrigin: "bottom center",
                 transition: "transform 180ms ease-out",
               }}
-            >
-              {/* Kepala */}
-              <ellipse
-                cx="170"
-                cy={geometry.headCy}
-                rx={geometry.headRx}
-                ry={geometry.headRy}
-                fill={`url(#${rawUid}-holo-fill)`}
-                stroke="#67E8F9"
-                strokeWidth="1.5"
-                style={{ transition: "all 180ms ease-out" }}
-              />
+              className="h-[222px] w-auto object-contain drop-shadow-[0_14px_20px_rgba(14,11,26,0.62)]"
+            />
+          </div>
 
-              {/* Tubuh, Lengan & Kaki */}
-              <path
-                d={geometry.bodyPath}
-                fill={`url(#${rawUid}-holo-fill)`}
-                stroke="#67E8F9"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-                style={{ transition: "d 180ms ease-out" }}
-              />
+          {/* Overlay Garis & Titik Penunjuk Metrik Pastel (Mint, Warm Yellow, Soft Pink) */}
+          <svg
+            viewBox="0 0 356 304"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            fill="none"
+            aria-hidden="true"
+          >
+            {/* 1. Kiri Atas: INDEKS BMI (Mint #6EE7B7) */}
+            <polyline
+              points="132,102 96,74 10,74"
+              stroke="#6EE7B7"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx="132"
+              cy="102"
+              r="6.5"
+              fill="#6EE7B7"
+              fillOpacity="0.28"
+            />
+            <circle
+              cx="132"
+              cy="102"
+              r="3.8"
+              fill="#FFFFFF"
+              stroke="#6EE7B7"
+              strokeWidth="2.2"
+            />
 
-              {/* Garis Wireframe Anatomis Internal (Bahu, Pinggang, Pinggul) */}
-              <line
-                x1={170 - geometry.shoulderSpan / 2 + 4}
-                y1={geometry.shoulderAnchor.y}
-                x2={170 + geometry.shoulderSpan / 2 - 4}
-                y2={geometry.shoulderAnchor.y}
-                stroke="#A5F3FC"
-                strokeOpacity="0.45"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-              />
-              <line
-                x1={170 - geometry.waistSpan / 2 + 2}
-                y1={geometry.waistAnchor.y}
-                x2={170 + geometry.waistSpan / 2 - 2}
-                y2={geometry.waistAnchor.y}
-                stroke="#A5F3FC"
-                strokeOpacity="0.55"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-              />
-              <line
-                x1={170 - geometry.hipSpan / 2 + 2}
-                y1={geometry.hipAnchor.y}
-                x2={170 + geometry.hipSpan / 2 - 2}
-                y2={geometry.hipAnchor.y}
-                stroke="#A5F3FC"
-                strokeOpacity="0.45"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-              />
+            {/* 2. Kanan Tengah: ESTIMASI TDEE (Warm Yellow #FFC145) */}
+            <polyline
+              points="212,155 246,132 346,132"
+              stroke="#FFC145"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx="212"
+              cy="155"
+              r="6.5"
+              fill="#FFC145"
+              fillOpacity="0.28"
+            />
+            <circle
+              cx="212"
+              cy="155"
+              r="3.8"
+              fill="#FFFFFF"
+              stroke="#FFC145"
+              strokeWidth="2.2"
+            />
 
-              {/* Titik Anchor & Garis Callout 1: BAHU -> BMI (Kiri Atas) */}
-              <g>
-                <polyline
-                  points={`${geometry.shoulderAnchor.x},${geometry.shoulderAnchor.y} 96,64 12,64`}
-                  stroke="#22D3EE"
-                  strokeOpacity="0.65"
-                  strokeWidth="1"
-                  fill="none"
-                />
-                <circle
-                  cx={geometry.shoulderAnchor.x}
-                  cy={geometry.shoulderAnchor.y}
-                  r="3.2"
-                  fill="#ECFEFF"
-                  stroke="#22D3EE"
-                  strokeWidth="2"
-                />
-                <text
-                  x="12"
-                  y="45"
-                  fill="#94A3B8"
-                  fontSize="8.5"
-                  fontFamily="Plus Jakarta Sans, sans-serif"
-                  fontWeight="600"
-                >
-                  INDEKS BMI
-                </text>
-                <text
-                  x="12"
-                  y="59"
-                  fill={bmiToneColor}
-                  fontSize="13.5"
-                  fontFamily="JetBrains Mono, monospace"
-                  fontWeight="700"
-                >
-                  {metrics.bmi.toFixed(1)}
-                </text>
-                <text
-                  x="50"
-                  y="58"
-                  fill="#E2E8F0"
-                  fontSize="9.5"
-                  fontFamily="Plus Jakarta Sans, sans-serif"
-                  fontWeight="600"
-                >
-                  {metrics.bmiCategory}
-                </text>
-              </g>
-
-              {/* Titik Anchor & Garis Callout 2: PINGGANG -> ESTIMASI TDEE (Kanan Tengah) */}
-              <g>
-                <polyline
-                  points={`${geometry.waistAnchor.x},${geometry.waistAnchor.y} 240,118 328,118`}
-                  stroke="#22D3EE"
-                  strokeOpacity="0.65"
-                  strokeWidth="1"
-                  fill="none"
-                />
-                <circle
-                  cx={geometry.waistAnchor.x}
-                  cy={geometry.waistAnchor.y}
-                  r="3.2"
-                  fill="#ECFEFF"
-                  stroke="#22D3EE"
-                  strokeWidth="2"
-                />
-                <text
-                  x="328"
-                  y="99"
-                  textAnchor="end"
-                  fill="#94A3B8"
-                  fontSize="8.5"
-                  fontFamily="Plus Jakarta Sans, sans-serif"
-                  fontWeight="600"
-                >
-                  ESTIMASI TDEE
-                </text>
-                <text
-                  x="328"
-                  y="113"
-                  textAnchor="end"
-                  fill="#67E8F9"
-                  fontSize="12.5"
-                  fontFamily="JetBrains Mono, monospace"
-                  fontWeight="700"
-                >
-                  {metrics.tdeeKcal.toLocaleString("id-ID")} kkal
-                </text>
-              </g>
-
-              {/* Titik Anchor & Garis Callout 3: PINGGUL -> BMR DASAR (Kanan Bawah) */}
-              <g>
-                <polyline
-                  points={`${geometry.hipAnchor.x},${geometry.hipAnchor.y} 244,182 328,182`}
-                  stroke="#22D3EE"
-                  strokeOpacity="0.55"
-                  strokeWidth="1"
-                  fill="none"
-                />
-                <circle
-                  cx={geometry.hipAnchor.x}
-                  cy={geometry.hipAnchor.y}
-                  r="3"
-                  fill="#ECFEFF"
-                  stroke="#22D3EE"
-                  strokeWidth="1.8"
-                />
-                <text
-                  x="328"
-                  y="165"
-                  textAnchor="end"
-                  fill="#94A3B8"
-                  fontSize="8.5"
-                  fontFamily="Plus Jakarta Sans, sans-serif"
-                  fontWeight="600"
-                >
-                  METABOLISME BMR
-                </text>
-                <text
-                  x="328"
-                  y="178"
-                  textAnchor="end"
-                  fill="#F8FAFC"
-                  fontSize="11.5"
-                  fontFamily="JetBrains Mono, monospace"
-                  fontWeight="600"
-                >
-                  {metrics.bmrKcal.toLocaleString("id-ID")} kkal
-                </text>
-              </g>
-            </g>
-
-            {/* Garis Laser Scan Vertikal Menyapu Atas -> Bawah */}
-            <g className="animate-scanner-laser">
-              <rect
-                x="92"
-                y="-8"
-                width="156"
-                height="16"
-                fill="#22D3EE"
-                fillOpacity="0.1"
-              />
-              <line
-                x1="90"
-                y1="0"
-                x2="250"
-                y2="0"
-                stroke={`url(#${rawUid}-laser-band)`}
-                strokeWidth="2.2"
-              />
-            </g>
+            {/* 3. Kanan Bawah: METABOLISME BMR (Soft Pink #FF85B3) */}
+            <polyline
+              points="214,190 250,214 346,214"
+              stroke="#FF85B3"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx="214"
+              cy="190"
+              r="6.5"
+              fill="#FF85B3"
+              fillOpacity="0.28"
+            />
+            <circle
+              cx="214"
+              cy="190"
+              r="3.8"
+              fill="#FFFFFF"
+              stroke="#FF85B3"
+              strokeWidth="2.2"
+            />
           </svg>
+
+          {/* Label Callout 1: INDEKS BMI (Mint #6EE7B7) */}
+          <div className="absolute left-2.5 top-[34px] text-left">
+            <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9E97BC]">
+              INDEKS BMI
+            </p>
+            <p className="font-mono text-[13.5px] font-extrabold tabular-nums text-[#6EE7B7]">
+              {metrics.bmi.toFixed(1)}{" "}
+              <span className="font-sans text-[12.5px] font-extrabold">
+                {formatBmiCategoryId(metrics.bmiCategory)}
+              </span>
+            </p>
+          </div>
+
+          {/* Label Callout 2: ESTIMASI TDEE (Warm Yellow #FFC145) */}
+          <div className="absolute right-2.5 top-[92px] text-right">
+            <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9E97BC]">
+              ESTIMASI TDEE
+            </p>
+            <p className="font-mono text-[13.5px] font-extrabold tabular-nums text-[#FFC145]">
+              {metrics.tdeeKcal.toLocaleString("id-ID")} kkal
+            </p>
+          </div>
+
+          {/* Label Callout 3: METABOLISME BMR (Soft Pink #FF85B3) */}
+          <div className="absolute right-2.5 top-[174px] text-right">
+            <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#9E97BC]">
+              METABOLISME BMR
+            </p>
+            <p className="font-mono text-[13.5px] font-extrabold tabular-nums text-[#FF85B3]">
+              {metrics.bmrKcal.toLocaleString("id-ID")} kkal
+            </p>
+          </div>
+
+          {/* Teks Bawah Podium */}
+          <p className="absolute inset-x-0 bottom-0 text-center font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#E879A9]">
+            360° HOLOGRAPHIC PLATFORM
+          </p>
         </div>
 
         {/* ==================================================================
-            SLIDER INTERAKTIF BERAT BADAN, TINGGI BADAN, USIA & AKTIVITAS
+            SLIDER INPUT (BERAT BADAN, TINGGI BADAN, USIA & AKTIVITAS)
             ================================================================== */}
-        <div className="relative z-10 mt-2 space-y-3.5 rounded-2xl bg-white/[0.05] p-4 ring-1 ring-white/10">
+        <div className="relative z-10 mt-3 space-y-4 rounded-[24px] border border-[#2B2446] bg-[#19152B] p-4">
           {/* Berat Badan */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-300">
-                <Scale className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.8} />
-                Berat Badan
+            <div className="mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#DFDCF0]">
+                <Scale className="h-4 w-4 text-[#B8A4FF]" strokeWidth={2} />
+                <span>Berat Badan</span>
               </span>
-              <span className="font-mono text-[15px] font-bold tabular-nums text-cyan-300">
+              <span className="font-mono text-[15.5px] font-extrabold tabular-nums text-[#C4B5FD]">
                 {weightKg.toFixed(1)} kg
               </span>
             </div>
@@ -741,17 +492,20 @@ export function BodyScannerCard({
               value={weightKg}
               onChange={(e) => setWeightKg(Number(e.target.value))}
               aria-label="Slider Berat Badan dalam kilogram"
+              style={{
+                background: `linear-gradient(90deg, #B8A4FF 0%, #FF85B3 ${weightProgressPct}%, rgba(255,255,255,0.10) ${weightProgressPct}%)`,
+              }}
               className="takar-slider w-full"
             />
           </div>
 
           {/* Tinggi Badan */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-slate-300">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-[#DFDCF0]">
                 Tinggi Badan
               </span>
-              <span className="font-mono text-[15px] font-bold tabular-nums text-cyan-300">
+              <span className="font-mono text-[15.5px] font-extrabold tabular-nums text-[#C4B5FD]">
                 {heightCm} cm
               </span>
             </div>
@@ -763,14 +517,17 @@ export function BodyScannerCard({
               value={heightCm}
               onChange={(e) => setHeightCm(Number(e.target.value))}
               aria-label="Slider Tinggi Badan dalam sentimeter"
+              style={{
+                background: `linear-gradient(90deg, #B8A4FF 0%, #FF85B3 ${heightProgressPct}%, rgba(255,255,255,0.10) ${heightProgressPct}%)`,
+              }}
               className="takar-slider w-full"
             />
           </div>
 
           {/* Usia & Aktivitas Harian */}
-          <div className="grid grid-cols-[92px_1fr] gap-2.5 pt-1">
-            <label className="rounded-xl bg-white/[0.06] px-3 py-2 ring-1 ring-white/10">
-              <span className="block text-[10.5px] font-semibold text-slate-400">
+          <div className="grid grid-cols-[94px_1fr] gap-2.5 pt-0.5">
+            <label className="rounded-2xl border border-[#2C2548] bg-[#120F20] px-3 py-2">
+              <span className="block text-[10.5px] font-semibold text-[#9E97BC]">
                 Usia (thn)
               </span>
               <input
@@ -780,18 +537,23 @@ export function BodyScannerCard({
                 max={95}
                 value={age || ""}
                 onChange={(e) =>
-                  setAge(clamp(Number.parseInt(e.target.value || "25", 10), 12, 95))
+                  setAge(
+                    clamp(Number.parseInt(e.target.value || "25", 10), 12, 95)
+                  )
                 }
-                className="mt-0.5 w-full bg-transparent font-mono text-[15px] font-bold tabular-nums text-white focus:outline-none"
+                className="mt-0.5 w-full bg-transparent font-mono text-[15px] font-extrabold tabular-nums text-[#FF85B3] focus:outline-none"
               />
             </label>
 
-            <div className="rounded-xl bg-white/[0.06] px-3 py-2 ring-1 ring-white/10">
-              <span className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-400">
-                <Activity className="h-3 w-3 text-cyan-400" strokeWidth={1.8} />
-                Aktivitas Fisik
+            <div className="rounded-2xl border border-[#2C2548] bg-[#120F20] px-3 py-2">
+              <span className="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#9E97BC]">
+                <Activity
+                  className="h-3.5 w-3.5 text-[#FF85B3]"
+                  strokeWidth={2}
+                />
+                <span>Aktivitas Fisik</span>
               </span>
-              <div className="mt-1 grid grid-cols-4 gap-1">
+              <div className="mt-1.5 grid grid-cols-4 gap-1">
                 {(
                   Object.keys(ACTIVITY_MULTIPLIERS) as ActivityLevelType[]
                 ).map((actKey) => {
@@ -802,10 +564,10 @@ export function BodyScannerCard({
                       type="button"
                       onClick={() => setActivityLevel(actKey)}
                       className={[
-                        "rounded-lg py-1 text-[10.5px] font-semibold transition-colors",
+                        "rounded-full py-1 text-[10.5px] transition-all duration-150",
                         isAct
-                          ? "bg-cyan-400 text-[#0B1220]"
-                          : "text-slate-300 hover:bg-white/10",
+                          ? "bg-[#B8A4FF] font-extrabold text-[#111111] shadow-sm"
+                          : "font-semibold text-[#B4AECB] hover:bg-white/10 hover:text-white",
                       ].join(" ")}
                     >
                       {ACTIVITY_MULTIPLIERS[actKey].shortLabel}
@@ -819,121 +581,202 @@ export function BodyScannerCard({
       </section>
 
       {/* ====================================================================
-          STAGE 2: 3 KARTU INTERAKTIF PILIHAN PROGRAM MAKAN
+          STAGE 2: KARTU PILIHAN PROGRAM (DARK SURFACE + HIGHLIGHT PASTEL)
           ==================================================================== */}
-      <section className="space-y-2.5">
+      <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[15px] font-bold text-ink">
+          <h2 className="text-[15px] font-extrabold text-white">
             Pilih Program Makan
           </h2>
-          <span className="font-mono text-[11px] font-semibold text-ink-secondary">
+          <span className="font-mono text-[11px] font-semibold text-[#9E97BC]">
             Rumus Mifflin-St Jeor
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {PROGRAM_CARDS.map((card) => {
-            const active = goalProgram === card.key;
-            const preview = programPreviews[card.key];
-            const IconComp = card.icon;
-
+        <div className="space-y-3">
+          {/* 1. Diet / Cutting */}
+          {(() => {
+            const active = goalProgram === "cutting";
+            const preview = programPreviews.cutting;
             return (
               <button
-                key={card.key}
                 type="button"
-                onClick={() => setGoalProgram(card.key)}
+                onClick={() => setGoalProgram("cutting")}
                 className={[
-                  "w-full rounded-2xl p-4 text-left transition-all duration-150",
+                  "w-full rounded-[26px] border p-4 text-left transition-all duration-200",
                   active
-                    ? "bg-emeraldBrand text-white shadow-float"
-                    : "bg-surface text-ink shadow-soft hover:bg-subtle/60",
+                    ? "border-[#FF85B3] bg-[#1B1630] shadow-[0_12px_28px_rgba(255,133,179,0.16)]"
+                    : "border-[#262040] bg-[#151224] hover:border-[#3A3160]",
                 ].join(" ")}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={[
-                        "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                        active
-                          ? "bg-white/15 text-white"
-                          : "bg-emeraldBrand-soft text-emeraldBrand",
-                      ].join(" ")}
-                    >
-                      <IconComp className="h-5 w-5" strokeWidth={1.9} />
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FF85B3]/15 text-[#FF85B3] ring-1 ring-[#FF85B3]/35">
+                    <TrendingDown className="h-4 w-4" strokeWidth={2.2} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[15.5px] font-extrabold text-white">
+                        Diet / Cutting
+                      </span>
+                      <span className="rounded-full bg-[#272140] px-2.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-[#FF85B3]">
+                        -350 kkal
+                      </span>
                     </div>
-
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-bold">
-                          {card.title}
-                        </span>
-                        <span
-                          className={[
-                            "rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums",
-                            active
-                              ? "bg-white/20 text-white"
-                              : "bg-subtle text-ink-secondary",
-                          ].join(" ")}
-                        >
-                          {card.tag}
-                        </span>
-                      </div>
-
-                      <p
-                        className={[
-                          "mt-1 text-[12px] leading-relaxed",
-                          active ? "text-white/85" : "text-ink-secondary",
-                        ].join(" ")}
-                      >
-                        {card.description}
-                      </p>
-                    </div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[#A39DC0]">
+                      Defisit kalori terukur dengan protein tinggi (2.1g/kg)
+                      untuk memangkas lemak sambil menjaga otot.
+                    </p>
                   </div>
                 </div>
 
-                {/* Baris Angka Target Hasil Kalkulasi Otomatis */}
-                <div
-                  className={[
-                    "mt-3 flex items-center justify-between rounded-xl px-3 py-2 font-mono text-[12px] tabular-nums",
-                    active ? "bg-white/12 text-white" : "bg-canvas text-ink",
-                  ].join(" ")}
-                >
-                  <span className="inline-flex items-center gap-1.5 font-bold">
+                <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#0D0A18] px-3.5 py-2.5 font-mono text-[12.5px] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-white">
                     <Flame
-                      className={`h-3.5 w-3.5 ${active ? "text-amber-200" : "text-terracotta"}`}
-                      strokeWidth={1.8}
+                      className="h-4 w-4 fill-[#FF7A45] text-[#FFC145]"
+                      strokeWidth={2}
                     />
-                    {preview.targetKcal.toLocaleString("id-ID")} kkal/hari
+                    <span>
+                      {preview.targetKcal.toLocaleString("id-ID")} kkal/hari
+                    </span>
                   </span>
-                  <span
-                    className={`font-bold ${active ? "text-emerald-200" : "text-emeraldBrand"}`}
-                  >
+                  <span className="font-extrabold text-[#FF85B3]">
                     Target {preview.targetProteinG}g Protein
                   </span>
                 </div>
               </button>
             );
-          })}
+          })()}
+
+          {/* 2. Rekomposisi (Maintenance) */}
+          {(() => {
+            const active = goalProgram === "rekomposisi";
+            const preview = programPreviews.rekomposisi;
+            return (
+              <button
+                type="button"
+                onClick={() => setGoalProgram("rekomposisi")}
+                className={[
+                  "w-full rounded-[26px] border p-4 text-left transition-all duration-200",
+                  active
+                    ? "border-[#B8A4FF] bg-[#1B1630] shadow-[0_12px_28px_rgba(184,164,255,0.18)]"
+                    : "border-[#262040] bg-[#151224] hover:border-[#3A3160]",
+                ].join(" ")}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#B8A4FF] to-[#7C63E6] text-[#FFC145] shadow-sm">
+                    <Shield
+                      className="h-4 w-4 fill-[#FFC145] text-[#FFF3C4]"
+                      strokeWidth={2}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[15.5px] font-extrabold text-white">
+                        Rekomposisi
+                      </span>
+                      <span className="rounded-full bg-[#2A2444] px-2.5 py-0.5 text-[10.5px] font-bold text-[#DFDCF0]">
+                        Maintenance
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[#A39DC0]">
+                      Kalori seimbang setara TDEE dengan fokus protein tinggi
+                      (2.0g/kg) agar tubuh makin padat &amp; proporsional.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#0D0A18] px-3.5 py-2.5 font-mono text-[12.5px] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-white">
+                    <Flame
+                      className="h-4 w-4 text-[#B8A4FF]"
+                      strokeWidth={2.1}
+                    />
+                    <span>
+                      {preview.targetKcal.toLocaleString("id-ID")} kkal/hari
+                    </span>
+                  </span>
+                  <span className="font-extrabold text-[#B8A4FF]">
+                    Target {preview.targetProteinG}g Protein
+                  </span>
+                </div>
+              </button>
+            );
+          })()}
+
+          {/* 3. Bulking Bersih (+300 kkal) */}
+          {(() => {
+            const active = goalProgram === "bulking";
+            const preview = programPreviews.bulking;
+            return (
+              <button
+                type="button"
+                onClick={() => setGoalProgram("bulking")}
+                className={[
+                  "w-full rounded-[26px] border p-4 text-left transition-all duration-200",
+                  active
+                    ? "border-[#FF85B3] bg-[#1B1630] shadow-[0_12px_28px_rgba(255,133,179,0.16)]"
+                    : "border-[#262040] bg-[#151224] hover:border-[#3A3160]",
+                ].join(" ")}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#6EE7B7]/15 text-[#6EE7B7] ring-1 ring-[#6EE7B7]/35">
+                    <TrendingUp className="h-4 w-4" strokeWidth={2.3} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[15.5px] font-extrabold text-white">
+                        Bulking Bersih (+300 kkal)
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[12px] leading-relaxed text-[#A39DC0]">
+                      Surplus kalori terkontrol +300 kkal dengan karbohidrat
+                      &amp; protein optimal untuk menaikkan massa otot.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#0D0A18] px-3.5 py-2.5 font-mono text-[12.5px] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-white">
+                    <Flame
+                      className="h-4 w-4 text-[#FF85B3]"
+                      strokeWidth={2.1}
+                    />
+                    <span>
+                      {preview.targetKcal.toLocaleString("id-ID")} kkal/hari
+                    </span>
+                  </span>
+                  <span className="font-extrabold text-[#FF85B3]">
+                    Target {preview.targetProteinG}g Protein
+                  </span>
+                </div>
+              </button>
+            );
+          })()}
         </div>
       </section>
 
-      {/* Tombol Simpan Profil & Hitung Target */}
-      <Button
+      {/* ====================================================================
+          STAGE 3: TOMBOL CTA PILL GRADIENT PINK -> WARM YELLOW (#111111 BOLD)
+          ==================================================================== */}
+      <button
         type="submit"
-        variant="primary"
-        size="lg"
-        fullWidth
-        loading={saving}
+        disabled={saving}
+        className="flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF85B3] to-[#FFC145] px-6 text-[15px] font-extrabold tracking-[-0.01em] text-[#111111] shadow-[0_14px_32px_rgba(255,133,179,0.28)] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
       >
-        {savedToast ? (
+        {saving ? (
           <>
-            <Check className="h-4 w-4" strokeWidth={2.2} />
+            <Loader2 className="h-4 w-4 animate-spin text-[#111111]" strokeWidth={2.4} />
+            <span>Menyimpan Profil...</span>
+          </>
+        ) : savedToast ? (
+          <>
+            <Check className="h-4 w-4 text-[#111111]" strokeWidth={2.6} />
             <span>Profil &amp; Target Diterapkan!</span>
           </>
         ) : (
-          submitLabel
+          <span>{submitLabel}</span>
         )}
-      </Button>
+      </button>
     </form>
   );
 }

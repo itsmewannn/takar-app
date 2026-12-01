@@ -25,7 +25,7 @@ export function ProteinHeroCard({
   const remainingKcal = Math.round(targetKcal - consumedKcal);
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-emeraldBrand px-6 py-6 text-white shadow-float">
+    <section className="relative overflow-hidden rounded-3xl bg-bento-lavender px-6 py-6 text-[#111111] shadow-bento">
       {/* Aksen geometris lingkaran transparan halus tanpa gradasi neon */}
       <div
         aria-hidden="true"

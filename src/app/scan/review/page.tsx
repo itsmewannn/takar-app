@@ -2,13 +2,22 @@
 
 import * as React from "react";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, Plus, Ruler } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { BentoInlineLoader } from "@/components/SplashScreen";
 import { DetectedFoodRow } from "@/components/review/DetectedFoodRow";
-import { ManualFoodDrawer } from "@/components/review/ManualFoodDrawer";
 import { StickyMacroBar } from "@/components/review/StickyMacroBar";
+
+const ManualFoodDrawer = dynamic(
+  () =>
+    import("@/components/review/ManualFoodDrawer").then(
+      (m) => m.ManualFoodDrawer
+    ),
+  { ssr: false }
+);
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -159,7 +168,7 @@ function ReviewMealContent() {
       <header className="flex items-center justify-between px-5 pb-2 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <div className="flex items-center gap-3">
           <Link
-            href={isManualMode ? "/" : "/scan"}
+            href={source === "manual" || isManualMode ? "/makan" : "/scan"}
             aria-label="Kembali"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink shadow-soft transition-transform active:scale-95"
           >
@@ -167,7 +176,9 @@ function ReviewMealContent() {
           </Link>
           <div>
             <h1 className="text-[18px] font-bold tracking-[-0.01em] text-ink">
-              {isManualMode ? "Catat Manual" : "Review Piring"}
+              {source === "manual" || isManualMode
+                ? "Kalibrasi Porsi"
+                : "Review Piring"}
             </h1>
             <p className="text-[12px] font-medium text-ink-secondary">
               Ketuk porsi untuk kalibrasi instan
@@ -179,7 +190,7 @@ function ReviewMealContent() {
           aria-label="Waktu makan"
           value={mealType}
           onChange={(e) => setMealType(e.target.value as MealType)}
-          className="h-9 rounded-full bg-surface px-3.5 text-[12px] font-semibold text-ink shadow-soft focus:outline-none focus:ring-2 focus:ring-emeraldBrand/30"
+          className="h-9 rounded-full bg-surface px-3.5 text-[12px] font-semibold text-ink shadow-soft focus:outline-none focus:ring-2 focus:ring-bento-lavender/45"
         >
           {MEAL_TYPE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -270,7 +281,7 @@ function ReviewMealContent() {
       </main>
 
       {/* Bottom Save Sheet */}
-      <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 rounded-t-3xl bg-surface/95 px-5 py-3.5 shadow-sheet backdrop-blur-sm">
+      <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 rounded-t-3xl bg-surface/95 px-5 py-3.5 shadow-sheet backdrop-blur-sm">
         <Button
           variant="primary"
           size="lg"
@@ -284,11 +295,13 @@ function ReviewMealContent() {
         </Button>
       </footer>
 
-      <ManualFoodDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onAddFood={(food, method) => addManualFood(food, method, 1)}
-      />
+      {drawerOpen && (
+        <ManualFoodDrawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          onAddFood={(food, method) => addManualFood(food, method, 1)}
+        />
+      )}
     </div>
   );
 }
@@ -296,11 +309,7 @@ function ReviewMealContent() {
 export default function ReviewPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-canvas p-5 text-[14px] font-medium text-ink-secondary">
-          Memuat rincian takaran...
-        </div>
-      }
+      fallback={<BentoInlineLoader message="Memuat rincian takaran..." />}
     >
       <ReviewMealContent />
     </Suspense>

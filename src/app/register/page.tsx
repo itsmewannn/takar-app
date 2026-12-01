@@ -3,14 +3,20 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
 import {
-  LiquidGlassBackdrop,
-  LiquidMascotOrb,
-} from "@/components/auth/LiquidGlassBackdrop";
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Moon,
+  Sun,
+  User,
+} from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import { TRIGGER_LOADING_EVENT } from "@/components/SplashScreen";
-import type { TakaMood } from "@/components/TakaMascot";
+import { useThemeMode } from "@/components/ThemeProvider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const GOAL_TARGET_PRESETS = {
@@ -22,8 +28,8 @@ const GOAL_TARGET_PRESETS = {
   },
   Rekomposisi: {
     daily_kcal: 2200,
-    daily_protein_g: 130,
-    daily_carbs_g: 250,
+    daily_protein_g: 135,
+    daily_carbs_g: 240,
     daily_fat_g: 65,
   },
   Bulking: {
@@ -38,7 +44,8 @@ type GoalKey = keyof typeof GOAL_TARGET_PRESETS;
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { setDevFallbackSession } = useAuth();
+  const { setDevFallbackSession, applySupabaseSession } = useAuth();
+  const { theme, toggleTheme } = useThemeMode();
 
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -49,18 +56,25 @@ export default function RegisterPage() {
   const [loading, setLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [infoMessage, setInfoMessage] = React.useState<string | null>(null);
-  const [mascotMood, setMascotMood] = React.useState<TakaMood>("excited");
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
     setInfoMessage(null);
-    setLoading(true);
-    setMascotMood("thinking");
 
+    const cleanName = fullName.trim() || "Sobat Takar";
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setErrorMessage("Masukkan alamat email yang valid.");
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMessage("Kata sandi minimal 6 karakter.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      const cleanName = fullName.trim() || "Sobat Takar";
-      const cleanEmail = email.trim().toLowerCase();
       const targetPreset = GOAL_TARGET_PRESETS[selectedGoal];
       const supabase = getSupabaseBrowserClient();
 
@@ -77,7 +91,6 @@ export default function RegisterPage() {
         });
 
         if (error) {
-          setMascotMood("worried");
           setErrorMessage(
             error.message || "Gagal mendaftarkan akun TAKAR. Coba email lain."
           );
@@ -96,6 +109,7 @@ export default function RegisterPage() {
         }
 
         if (data.session?.access_token) {
+          applySupabaseSession(data.session);
           await fetch("/api/targets", {
             method: "PUT",
             headers: {
@@ -111,12 +125,11 @@ export default function RegisterPage() {
             // Abaikan error sessionStorage
           }
 
-          setMascotMood("excited");
           window.dispatchEvent(
             new CustomEvent(TRIGGER_LOADING_EVENT, {
               detail: {
                 message: "Menyiapkan profil nutrisimu...",
-                durationMs: 1250,
+                durationMs: 1100,
               },
             })
           );
@@ -124,7 +137,6 @@ export default function RegisterPage() {
           return;
         }
 
-        setMascotMood("happy");
         setInfoMessage(
           "Akun TAKAR berhasil dibuat! Silakan cek kotak masuk emailmu untuk konfirmasi lalu masuk."
         );
@@ -162,18 +174,16 @@ export default function RegisterPage() {
         // Abaikan error sessionStorage
       }
 
-      setMascotMood("excited");
       window.dispatchEvent(
         new CustomEvent(TRIGGER_LOADING_EVENT, {
           detail: {
             message: "Menyiapkan profil nutrisimu...",
-            durationMs: 1250,
+            durationMs: 1100,
           },
         })
       );
       router.replace("/");
     } catch {
-      setMascotMood("worried");
       setErrorMessage("Terjadi kendala saat membuat akun TAKAR.");
     } finally {
       setLoading(false);
@@ -181,174 +191,239 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#F0FDF4] via-[#E8FAF0] to-[#DCFCE7] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,calc(env(safe-area-inset-top)+1.75rem))]">
-      {/* Elemen Dekoratif Cairan Gel & Tetesan Air 3D */}
-      <LiquidGlassBackdrop />
-
-      {/* Kartu Utama Frosted Liquid Glass */}
-      <div className="relative z-10 mt-10 w-full max-w-[384px] rounded-[34px] border border-white/90 bg-white/65 px-6 pb-6 pt-16 shadow-[0_24px_60px_rgba(6,95,70,0.11),inset_0_2px_3px_rgba(255,255,255,0.96),inset_0_-1px_2px_rgba(16,185,129,0.12)] ring-1 ring-emerald-950/[0.05] backdrop-blur-2xl">
-        <LiquidMascotOrb mood={mascotMood} />
-
-        <div className="text-center">
-          <h1 className="text-[24px] font-extrabold tracking-[-0.02em] text-[#0F291E]">
-            Daftar Akun TAKAR
-          </h1>
-          <p className="mt-1 text-[13px] font-medium leading-relaxed text-slate-600">
-            Mulai kalibrasi target protein &amp; kalori harianmu dengan presisi.
-          </p>
+    <div className="relative flex min-h-dvh flex-col justify-between overflow-x-hidden bg-canvas px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,calc(env(safe-area-inset-top)+0.75rem))] transition-colors duration-200">
+      {/* Header */}
+      <header className="relative z-20 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bento-yellow text-[14px] font-extrabold text-[#111111]">
+            TK
+          </span>
+          <span className="text-[17px] font-extrabold tracking-[-0.03em] text-ink">
+            TAKAR
+          </span>
         </div>
 
-        <form onSubmit={(e) => void handleRegister(e)} className="mt-5 space-y-3">
-          <div className="relative">
-            <User
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-emerald-700/70"
-              strokeWidth={1.8}
-            />
-            <input
-              id="takar-register-name"
-              type="text"
-              required
-              autoComplete="name"
-              aria-label="Nama Panggilan"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Nama Panggilan (Contoh: Budi)"
-              className="h-11 w-full rounded-2xl border border-white/90 bg-white/65 pl-11 pr-4 text-[14px] font-medium text-ink shadow-[inset_0_2px_5px_rgba(15,23,42,0.05),0_1px_0_rgba(255,255,255,0.95)] placeholder:text-slate-400 focus:border-emerald-400/80 focus:bg-white/90 focus:outline-none focus:ring-2 focus:ring-emerald-400/25"
-            />
-          </div>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={
+            theme === "dark" ? "Aktifkan Light Mode" : "Aktifkan Dark Mode"
+          }
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-hairline bg-surface text-ink transition-transform hover:scale-105 active:scale-95"
+        >
+          {theme === "dark" ? (
+            <Sun className="h-[18px] w-[18px] text-bento-yellow" strokeWidth={2} />
+          ) : (
+            <Moon className="h-[17px] w-[17px]" strokeWidth={2} />
+          )}
+        </button>
+      </header>
 
-          <div className="relative">
-            <Mail
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-emerald-700/70"
-              strokeWidth={1.8}
-            />
-            <input
-              id="takar-register-email"
-              type="email"
-              required
-              autoComplete="email"
-              aria-label="Alamat Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Alamat Email"
-              className="h-11 w-full rounded-2xl border border-white/90 bg-white/65 pl-11 pr-4 text-[14px] font-medium text-ink shadow-[inset_0_2px_5px_rgba(15,23,42,0.05),0_1px_0_rgba(255,255,255,0.95)] placeholder:text-slate-400 focus:border-emerald-400/80 focus:bg-white/90 focus:outline-none focus:ring-2 focus:ring-emerald-400/25"
-            />
-          </div>
+      <main className="relative z-20 my-auto py-4">
+        <section className="relative overflow-visible rounded-[28px] bg-bento-yellow p-5 pr-24 text-[#111111] shadow-bento">
+          <span className="inline-flex rounded-full bg-white/70 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#111111]">
+            Akun Baru TAKAR
+          </span>
+          <h1 className="mt-2 text-[23px] font-extrabold leading-tight tracking-[-0.03em] text-[#111111]">
+            Daftar Akun TAKAR
+          </h1>
+          <p className="mt-1 text-[12px] font-semibold leading-relaxed text-[#111111]/80">
+            Mulai kalibrasi target protein &amp; kalori harianmu berbasis TKPI.
+          </p>
 
-          <div className="relative">
-            <Lock
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-emerald-700/70"
-              strokeWidth={1.8}
-            />
-            <input
-              id="takar-register-password"
-              type={showPassword ? "text" : "password"}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              aria-label="Kata Sandi"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Kata Sandi (Min. 6 karakter)"
-              className="h-11 w-full rounded-2xl border border-white/90 bg-white/65 pl-11 pr-11 text-[14px] font-medium text-ink shadow-[inset_0_2px_5px_rgba(15,23,42,0.05),0_1px_0_rgba(255,255,255,0.95)] placeholder:text-slate-400 focus:border-emerald-400/80 focus:bg-white/90 focus:outline-none focus:ring-2 focus:ring-emerald-400/25"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={
-                showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
-              }
-              className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" strokeWidth={1.8} />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={1.8} />
-              )}
-            </button>
-          </div>
+          <img
+            src="/assets/3d/food-bowl.png"
+            alt=""
+            aria-hidden="true"
+            className="bento-3d-shadow pointer-events-none absolute -right-2 bottom-3 z-0 h-[72px] w-[110px] select-none object-contain"
+          />
+        </section>
 
-          {/* Pilihan Program Awal Bergaya Glass Pill */}
-          <div>
-            <span className="mb-1.5 block text-center text-[11.5px] font-semibold text-slate-600">
-              Program Awal Pilihanmu
-            </span>
-            <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_3px_rgba(15,23,42,0.05)]">
-              {(Object.keys(GOAL_TARGET_PRESETS) as GoalKey[]).map(
-                (goalKey) => {
-                  const active = selectedGoal === goalKey;
-                  return (
-                    <button
-                      key={goalKey}
-                      type="button"
-                      onClick={() => setSelectedGoal(goalKey)}
-                      className={[
-                        "h-8 rounded-xl text-[12px] font-bold transition-all",
-                        active
-                          ? "bg-gradient-to-b from-[#34D399] to-[#059669] text-white shadow-[0_4px_10px_rgba(16,185,129,0.3)]"
-                          : "text-slate-600 hover:text-ink",
-                      ].join(" ")}
-                    >
-                      {goalKey}
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          </div>
-
-          {errorMessage ? (
-            <p className="rounded-2xl border border-amber-300/60 bg-amber-50/90 px-3.5 py-2.5 text-[12.5px] font-medium text-amber-800">
-              {errorMessage}
-            </p>
-          ) : null}
-
-          {infoMessage ? (
-            <div className="space-y-2 rounded-2xl border border-emerald-300/60 bg-emerald-50/90 p-3.5 text-[12.5px] font-medium text-emerald-900">
-              <p>{infoMessage}</p>
-              <Link
-                href="/login"
-                className="inline-flex h-9 w-full items-center justify-center rounded-full bg-emerald-600 text-[12.5px] font-bold text-white"
+        <section className="relative z-20 mt-4 rounded-[28px] border border-hairline bg-surface p-5 shadow-soft">
+          <form onSubmit={(e) => void handleRegister(e)} className="space-y-3.5">
+            {/* Nama Panggilan */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="takar-register-name"
+                className="block px-1 text-[12px] font-bold text-ink"
               >
-                Ke Halaman Masuk TAKAR
-              </Link>
+                Nama Panggilan
+              </label>
+              <div className="relative">
+                <User
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 z-20 h-[18px] w-[18px] -translate-y-1/2 text-ink-secondary"
+                  strokeWidth={2}
+                />
+                <input
+                  id="takar-register-name"
+                  name="name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Contoh: Najwan"
+                  className="takar-input-adaptive relative z-10 h-12 w-full rounded-full border border-hairline bg-[#F4F4FA] pl-11 pr-4 text-[14px] font-semibold text-[#111111] caret-[#111111] placeholder:text-[#6B6B78] focus:border-bento-lavender focus:bg-white focus:outline-none focus:ring-2 focus:ring-bento-lavender/40 dark:bg-[#0B0B0F] dark:text-[#FFFFFF] dark:caret-[#FFFFFF] dark:placeholder:text-[#9CA3AF] dark:focus:bg-[#0B0B0F]"
+                />
+              </div>
             </div>
-          ) : null}
 
-          {/* Tombol Pill 3D Glossy Emerald */}
-          <div className="pt-1.5">
+            {/* Email */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="takar-register-email"
+                className="block px-1 text-[12px] font-bold text-ink"
+              >
+                Alamat Email
+              </label>
+              <div className="relative">
+                <Mail
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 z-20 h-[18px] w-[18px] -translate-y-1/2 text-ink-secondary"
+                  strokeWidth={2}
+                />
+                <input
+                  id="takar-register-email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@email.com"
+                  className="takar-input-adaptive relative z-10 h-12 w-full rounded-full border border-hairline bg-[#F4F4FA] pl-11 pr-4 text-[14px] font-semibold text-[#111111] caret-[#111111] placeholder:text-[#6B6B78] focus:border-bento-lavender focus:bg-white focus:outline-none focus:ring-2 focus:ring-bento-lavender/40 dark:bg-[#0B0B0F] dark:text-[#FFFFFF] dark:caret-[#FFFFFF] dark:placeholder:text-[#9CA3AF] dark:focus:bg-[#0B0B0F]"
+                />
+              </div>
+            </div>
+
+            {/* Kata Sandi + Ikon Mata */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="takar-register-password"
+                className="block px-1 text-[12px] font-bold text-ink"
+              >
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <Lock
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 z-20 h-[18px] w-[18px] -translate-y-1/2 text-ink-secondary"
+                  strokeWidth={2}
+                />
+                <input
+                  id="takar-register-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min. 6 karakter"
+                  className="takar-input-adaptive relative z-10 h-12 w-full rounded-full border border-hairline bg-[#F4F4FA] pl-11 pr-12 text-[14px] font-semibold text-[#111111] caret-[#111111] placeholder:text-[#6B6B78] focus:border-bento-lavender focus:bg-white focus:outline-none focus:ring-2 focus:ring-bento-lavender/40 dark:bg-[#0B0B0F] dark:text-[#FFFFFF] dark:caret-[#FFFFFF] dark:placeholder:text-[#9CA3AF] dark:focus:bg-[#0B0B0F]"
+                />
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
+                  }
+                  className="absolute right-2.5 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-[17px] w-[17px]" strokeWidth={2} />
+                  ) : (
+                    <Eye className="h-[17px] w-[17px]" strokeWidth={2} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Pilihan Program Awal */}
+            <div className="space-y-1.5">
+              <span className="block px-1 text-[12px] font-bold text-ink">
+                Program Awal Pilihanmu
+              </span>
+              <div className="grid grid-cols-3 gap-1.5 rounded-full border border-hairline bg-canvas p-1">
+                {(Object.keys(GOAL_TARGET_PRESETS) as GoalKey[]).map(
+                  (goalKey) => {
+                    const active = selectedGoal === goalKey;
+                    return (
+                      <button
+                        key={goalKey}
+                        type="button"
+                        onClick={() => setSelectedGoal(goalKey)}
+                        className={[
+                          "h-9 rounded-full text-[12px] font-extrabold transition-all",
+                          active
+                            ? "bg-bento-lavender text-[#111111] shadow-sm"
+                            : "text-ink-secondary hover:text-ink",
+                        ].join(" ")}
+                      >
+                        {goalKey}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            {errorMessage ? (
+              <p className="rounded-2xl bg-bento-pink/25 px-4 py-2.5 text-[12.5px] font-bold text-ink">
+                {errorMessage}
+              </p>
+            ) : null}
+
+            {infoMessage ? (
+              <div className="space-y-2 rounded-2xl bg-bento-mint/35 p-3.5 text-[12.5px] font-bold text-ink">
+                <p>{infoMessage}</p>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 w-full items-center justify-center rounded-full bg-[#111111] text-[12px] font-extrabold text-white"
+                >
+                  Ke Halaman Masuk TAKAR
+                </Link>
+              </div>
+            ) : null}
+
             <button
               type="submit"
               disabled={loading}
-              className="relative flex h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#047857] px-6 text-[15px] font-bold text-white shadow-[0_10px_24px_rgba(16,185,129,0.42),inset_0_2px_2px_rgba(255,255,255,0.72),inset_0_-2px_4px_rgba(6,78,59,0.45)] transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-6 text-[14.5px] font-extrabold text-white shadow-soft transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-white dark:text-[#111111]"
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-5 top-1 h-[40%] rounded-full bg-gradient-to-b from-white/45 to-white/0"
-              />
               {loading ? (
-                <Loader2 className="relative z-10 h-4 w-4 animate-spin" strokeWidth={2.2} />
-              ) : null}
-              <span className="relative z-10">Daftar Akun TAKAR</span>
-              {!loading ? (
-                <ArrowRight className="relative z-10 h-4 w-4" strokeWidth={2.2} />
-              ) : null}
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.3} />
+                  <span>Membuat Akun...</span>
+                </>
+              ) : (
+                <>
+                  <span>Daftar Akun TAKAR</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
+                </>
+              )}
             </button>
-          </div>
-        </form>
+          </form>
 
-        <div className="mt-5 border-t border-emerald-950/[0.08] pt-3.5 text-center">
-          <p className="text-[13px] font-medium text-slate-600">
-            Sudah punya akun?{" "}
-            <Link
-              href="/login"
-              className="font-bold text-[#047857] hover:underline"
-            >
-              Masuk ke TAKAR
-            </Link>
-          </p>
-        </div>
-      </div>
+          <div className="mt-4 border-t border-hairline pt-3.5 text-center">
+            <p className="text-[12.5px] font-medium text-ink-secondary">
+              Sudah punya akun?{" "}
+              <Link
+                href="/login"
+                className="font-extrabold text-ink underline decoration-bento-lavender decoration-2 underline-offset-4 hover:opacity-80"
+              >
+                Masuk ke TAKAR
+              </Link>
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative z-20 text-center text-[11px] font-medium text-ink-secondary">
+        TAKAR • Kalibrasi Makro &amp; Protein Makanan Lokal Indonesia
+      </footer>
     </div>
   );
 }

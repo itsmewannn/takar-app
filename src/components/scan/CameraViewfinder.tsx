@@ -90,7 +90,7 @@ export function CameraViewfinder({
       {/* Top Header */}
       <header className="relative z-20 flex items-center justify-between px-5 pb-3 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <div>
-          <span className="inline-flex rounded-full bg-emeraldBrand/25 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
+          <span className="inline-flex rounded-full bg-bento-lavender px-3 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#111111]">
             Kalibrasi Skala
           </span>
           <h1 className="mt-1 text-[18px] font-bold tracking-[-0.01em] text-white">
@@ -123,9 +123,9 @@ export function CameraViewfinder({
         <ScaleOverlaySvg />
 
         {status !== "streaming" ? (
-          <div className="relative z-10 mx-5 max-w-[330px] rounded-3xl bg-charcoal p-6 text-center shadow-2xl">
-            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emeraldBrand/20 text-[#6EE7B7]">
-              <Camera className="h-6 w-6" strokeWidth={1.8} />
+          <div className="relative z-10 mx-5 max-w-[330px] rounded-3xl border border-[#2B2446] bg-[#131022] p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-bento-lavender text-[#111111]">
+              <Camera className="h-6 w-6" strokeWidth={2} />
             </div>
             <p className="text-[15px] font-bold text-white">
               {status === "initializing"
@@ -142,9 +142,9 @@ export function CameraViewfinder({
               <button
                 type="button"
                 onClick={() => environmentCaptureInputRef.current?.click()}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-emeraldBrand px-4 text-[13px] font-semibold text-white transition-colors hover:bg-emeraldBrand-hover"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF85B3] to-[#FFC145] px-4 text-[13px] font-extrabold text-[#111111] transition-transform hover:scale-[1.01] active:scale-[0.99]"
               >
-                <Upload className="h-4 w-4" strokeWidth={1.8} />
+                <Upload className="h-4 w-4" strokeWidth={2.2} />
                 <span>Pilih / Ambil Foto Piring</span>
               </button>
 

@@ -168,7 +168,10 @@ export function LiquidGlassBackdrop() {
  */
 export function LiquidMascotOrb({ mood }: { mood: TakaMood }) {
   return (
-    <div className="absolute -top-12 left-1/2 -translate-x-1/2">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -top-12 left-1/2 z-0 -translate-x-1/2 select-none"
+    >
       <div
         className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-white/95 shadow-[0_14px_30px_rgba(5,150,105,0.22),inset_0_3px_6px_rgba(255,255,255,0.98),inset_0_-5px_10px_rgba(16,185,129,0.28)]"
         style={{

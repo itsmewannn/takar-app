@@ -3,19 +3,34 @@
 @tailwind utilities;
 
 :root {
-  --color-canvas: #F6F8FB;
-  --color-surface: #FFFFFF;
-  --color-subtle: #EEF2F6;
-  --color-hairline: #E8EDF3;
-  --color-ink: #14171A;
-  --color-ink-secondary: #64748B;
-  --color-emerald: #1B6B4A;
-  --color-charcoal: #1C1E21;
+  --color-outer-bg: #EAE6F7;
+  --color-canvas: #FFFFFF;
+  --color-surface: #F7F7FB;
+  --color-subtle: #EFEFF6;
+  --color-hairline: #E5E5F0;
+  --color-frame: #DDD8EE;
+  --color-ink: #111111;
+  --color-ink-secondary: #6B6B78;
+  --color-emerald: #B8A4FF;
+  --color-charcoal: #111111;
+}
+
+html.dark {
+  --color-outer-bg: #050508;
+  --color-canvas: #0B0B0F;
+  --color-surface: #16161E;
+  --color-subtle: #22222E;
+  --color-hairline: #2A2A38;
+  --color-frame: #1E1E28;
+  --color-ink: #F8F8FC;
+  --color-ink-secondary: #9CA3AF;
+  --color-emerald: #6EE7B7;
+  --color-charcoal: #1C1C24;
 }
 
 @layer base {
   html {
-    background-color: #EBEEF4;
+    background-color: var(--color-outer-bg);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -25,7 +40,8 @@
     font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui,
       -apple-system, sans-serif;
     color: var(--color-ink);
-    background-color: #EBEEF4;
+    background-color: var(--color-outer-bg);
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   /* Hilangkan spinner panah bawaan browser pada semua input angka */
@@ -38,6 +54,37 @@
   input[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
+  }
+
+  /* Pastikan seluruh field form selalu interaktif dan bebas blokir seleksi */
+  input,
+  textarea,
+  select {
+    pointer-events: auto;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Cegah autofill browser membuat teks putih di atas latar putih atau sebaliknya */
+  input.takar-input-adaptive:-webkit-autofill,
+  input.takar-input-adaptive:-webkit-autofill:hover,
+  input.takar-input-adaptive:-webkit-autofill:focus {
+    -webkit-text-fill-color: #111111;
+    caret-color: #111111;
+    -webkit-box-shadow: 0 0 0px 1000px #F4F4FA inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+
+  html.dark input.takar-input-adaptive:-webkit-autofill,
+  html.dark input.takar-input-adaptive:-webkit-autofill:hover,
+  html.dark input.takar-input-adaptive:-webkit-autofill:focus,
+  input.takar-input-dark:-webkit-autofill,
+  input.takar-input-dark:-webkit-autofill:hover,
+  input.takar-input-dark:-webkit-autofill:focus {
+    -webkit-text-fill-color: #FFFFFF;
+    caret-color: #FFFFFF;
+    -webkit-box-shadow: 0 0 0px 1000px #0B0B0F inset;
+    transition: background-color 5000s ease-in-out 0s;
   }
 }
 
@@ -56,40 +103,54 @@
   scrollbar-width: none;
 }
 
-/* Custom Range Slider untuk 3D Body Scanner */
+/* Soft floating drop-shadow untuk objek 3D Bento Overlapping */
+.bento-3d-shadow {
+  filter: drop-shadow(0 12px 18px rgba(17, 17, 17, 0.22));
+}
+
+html.dark .bento-3d-shadow {
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.52));
+}
+
+.bento-3d-shadow-lg {
+  filter: drop-shadow(0 18px 28px rgba(12, 10, 32, 0.34));
+}
+
+/* Custom Range Slider untuk 3D Body Scanner (Pastel Pink-Lavender Bento) */
 input[type="range"].takar-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 7px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
   outline: none;
 }
 
 input[type="range"].takar-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
-  background: #22D3EE;
-  border: 3px solid #0B1220;
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
+  background: #FF85B3;
+  border: 3px solid #19152B;
+  box-shadow: 0 0 18px rgba(255, 133, 179, 0.8);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type="range"].takar-slider::-webkit-slider-thumb:active {
   transform: scale(1.15);
+  box-shadow: 0 0 24px rgba(255, 133, 179, 0.95);
 }
 
 input[type="range"].takar-slider::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
-  background: #22D3EE;
-  border: 3px solid #0B1220;
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
+  background: #FF85B3;
+  border: 3px solid #19152B;
+  box-shadow: 0 0 18px rgba(255, 133, 179, 0.8);
   cursor: pointer;
 }
 
@@ -438,4 +499,29 @@ input[type="range"].takar-slider::-moz-range-thumb {
 .animate-liquid-drift {
   animation: liquid-blob-drift 6s ease-in-out infinite;
   will-change: transform;
+}
+
+/* ============================================================================
+   LIQUID GLASS PAGE TRANSITION (220ms GPU Hardware-Accelerated Fade-Slide)
+   ============================================================================ */
+@keyframes glass-page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale3d(0.99, 0.99, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-glass-page {
+  animation: glass-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-glass-page {
+    animation: none;
+  }
 }

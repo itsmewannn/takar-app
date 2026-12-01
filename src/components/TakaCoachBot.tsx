@@ -385,40 +385,39 @@ export function TakaCoachBot({
             <div
               role="status"
               className={[
-                "pointer-events-auto absolute bottom-[88px] right-4 w-[276px] origin-bottom-right rounded-2xl bg-charcoal p-3.5 text-white shadow-[0_14px_34px_rgb(20,23,26,0.22)] transition-all duration-250",
+                "pointer-events-auto absolute bottom-[168px] right-5 w-[272px] origin-bottom-right rounded-3xl bg-[#111111] p-4 text-white shadow-[0_16px_38px_rgba(0,0,0,0.28)] transition-all duration-250 dark:bg-[#FFFFFF] dark:text-[#111111]",
                 welcomeClosing
                   ? "translate-y-2 scale-95 opacity-0"
                   : "animate-taka-pop opacity-100",
               ].join(" ")}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-bento-lavender px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#111111]">
                   TAKA Coach
                 </span>
                 <button
                   type="button"
                   onClick={dismissWelcomeBubble}
                   aria-label="Tutup pesan sambutan"
-                  className="flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                  className="flex h-5 w-5 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2} />
                 </button>
               </div>
 
-              <p className="mt-2 text-[12.5px] font-medium leading-relaxed text-white/95">
+              <p className="mt-2 text-[12.5px] font-semibold leading-relaxed">
                 {welcomeText}
               </p>
 
               {/* Ekor Speech Bubble mengarah ke maskot */}
               <div
                 aria-hidden="true"
-                className="absolute -bottom-1.5 right-6 h-3.5 w-3.5 rotate-45 bg-charcoal"
+                className="absolute -bottom-1.5 right-6 h-3.5 w-3.5 rotate-45 bg-[#111111] dark:bg-[#FFFFFF]"
               />
             </div>
           ) : null}
 
-          {/* Floating Mascot Button di Pojok Kanan Bawah */}
+          {/* Floating Mascot Button di atas Floating Pill Bottom Nav */}
           <button
             type="button"
             onClick={() => {
@@ -426,12 +425,12 @@ export function TakaCoachBot({
               setDrawerOpen(true);
             }}
             aria-label="Buka asisten nutrisi AI TAKA"
-            className="pointer-events-auto group absolute bottom-5 right-4 flex h-[66px] w-[66px] items-center justify-center rounded-full bg-surface shadow-[0_10px_28px_rgb(20,23,26,0.16)] ring-1 ring-slate-200/80 transition-transform duration-200 hover:scale-105 active:scale-95"
+            className="pointer-events-auto group absolute bottom-[96px] right-5 flex h-[58px] w-[58px] items-center justify-center rounded-full border border-hairline bg-surface shadow-[0_12px_28px_rgba(0,0,0,0.18)] transition-transform duration-200 hover:scale-105 active:scale-95"
           >
-            <TakaMascot mood={moodInfo.mood} size={58} />
+            <TakaMascot mood={moodInfo.mood} size={50} />
             <span
               aria-hidden="true"
-              className={`absolute right-1 top-1 h-3 w-3 rounded-full ring-2 ring-white ${moodInfo.dotClassName}`}
+              className={`absolute right-0.5 top-0.5 h-3 w-3 rounded-full ring-2 ring-surface ${moodInfo.dotClassName}`}
             />
           </button>
         </div>

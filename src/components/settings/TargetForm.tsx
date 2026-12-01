@@ -89,7 +89,7 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
         <p className="mb-2 text-[12px] font-semibold text-ink-secondary">
           Preset Kebutuhan Fisik
         </p>
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-subtle p-1.5">
+        <div className="grid grid-cols-3 gap-1.5 rounded-full bg-subtle p-1.5">
           {PRESETS.map((preset) => {
             const isMatch =
               values.daily_kcal === preset.values.daily_kcal &&
@@ -100,10 +100,10 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
                 type="button"
                 onClick={() => setValues(preset.values)}
                 className={[
-                  "h-9 rounded-xl text-[13px] font-semibold transition-all",
+                  "h-9 rounded-full text-[13px] transition-all",
                   isMatch
-                    ? "bg-emeraldBrand text-white shadow-[0_4px_12px_rgb(27,107,74,0.22)]"
-                    : "text-ink-secondary hover:text-ink",
+                    ? "bg-bento-lavender font-extrabold text-[#111111] shadow-sm"
+                    : "font-semibold text-ink-secondary hover:text-ink",
                 ].join(" ")}
               >
                 {preset.label}
@@ -115,8 +115,8 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
 
       {/* Input Tiles Tanpa Spinner Bawaan Browser */}
       <div className="grid grid-cols-2 gap-3">
-        <label className="rounded-2xl bg-emeraldBrand-soft/65 p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-emeraldBrand/35">
-          <span className="block text-[12px] font-semibold text-emeraldBrand">
+        <label className="rounded-2xl bg-bento-lavender/30 p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-bento-lavender dark:bg-[#221D3A]">
+          <span className="block text-[12px] font-extrabold text-[#4C1D95] dark:text-bento-lavender">
             Protein Harian
           </span>
           <div className="mt-1 flex items-baseline justify-between gap-1">
@@ -128,15 +128,15 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
               required
               value={values.daily_protein_g || ""}
               onChange={(e) => updateField("daily_protein_g", e.target.value)}
-              className="w-full bg-transparent font-mono text-[22px] font-bold tabular-nums text-emeraldBrand focus:outline-none"
+              className="w-full bg-transparent font-mono text-[22px] font-extrabold tabular-nums text-ink focus:outline-none dark:text-bento-lavender"
             />
-            <span className="font-mono text-[13px] font-semibold text-emeraldBrand/75">
+            <span className="font-mono text-[13px] font-semibold text-ink-secondary">
               gram
             </span>
           </div>
         </label>
 
-        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-emeraldBrand/30">
+        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-bento-lavender/45">
           <span className="block text-[12px] font-semibold text-ink-secondary">
             Batas Kalori
           </span>
@@ -157,7 +157,7 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
           </div>
         </label>
 
-        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-emeraldBrand/30">
+        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-bento-lavender/45">
           <span className="block text-[12px] font-semibold text-ink-secondary">
             Karbohidrat
           </span>
@@ -178,7 +178,7 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
           </div>
         </label>
 
-        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-emeraldBrand/30">
+        <label className="rounded-2xl bg-canvas p-3.5 transition-shadow focus-within:ring-2 focus-within:ring-bento-lavender/45">
           <span className="block text-[12px] font-semibold text-ink-secondary">
             Lemak
           </span>
@@ -203,7 +203,7 @@ export function TargetForm({ initialValues, onSave }: TargetFormProps) {
       <Button type="submit" variant="primary" size="lg" loading={saving} fullWidth>
         {savedNotice ? (
           <>
-            <Check className="h-4 w-4" strokeWidth={2} />
+            <Check className="h-4 w-4" strokeWidth={2.4} />
             <span>Target Berhasil Disimpan</span>
           </>
         ) : (

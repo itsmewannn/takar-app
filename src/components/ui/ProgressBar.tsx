@@ -9,11 +9,11 @@ export interface ProgressBarProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<ProgressBarProps["tone"]>, string> = {
-  protein: "bg-emeraldBrand",
+  protein: "bg-bento-lavender",
   white: "bg-white",
-  terracotta: "bg-terracotta",
-  carbs: "bg-carbs",
-  fat: "bg-fat",
+  terracotta: "bg-bento-pink",
+  carbs: "bg-bento-yellow",
+  fat: "bg-bento-blue",
 };
 
 export function ProgressBar({
@@ -26,8 +26,7 @@ export function ProgressBar({
   const safeMax = max > 0 ? max : 1;
   const pct = Math.min(100, Math.max(0, (value / safeMax) * 100));
 
-  const defaultTrack =
-    tone === "white" ? "bg-white/20" : "bg-subtle";
+  const defaultTrack = tone === "white" ? "bg-white/20" : "bg-subtle";
 
   return (
     <div

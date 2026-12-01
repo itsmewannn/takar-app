@@ -7,10 +7,10 @@ export interface BadgeProps {
 }
 
 const VARIANT_CLASSES: Record<NonNullable<BadgeProps["variant"]>, string> = {
-  calibrated: "bg-emeraldBrand-soft text-emeraldBrand",
-  neutral: "bg-subtle text-ink-secondary",
-  warning: "bg-warning-bg text-warning",
-  dark: "bg-charcoal/80 text-white backdrop-blur-sm",
+  calibrated: "bg-bento-mint font-extrabold text-[#111111]",
+  neutral: "bg-subtle font-semibold text-ink-secondary",
+  warning: "bg-bento-yellow font-extrabold text-[#111111]",
+  dark: "bg-[#111111]/85 font-semibold text-white backdrop-blur-sm",
 };
 
 export function Badge({
@@ -21,7 +21,7 @@ export function Badge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold leading-tight",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] leading-tight",
         VARIANT_CLASSES[variant],
         className,
       ]

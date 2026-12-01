@@ -187,8 +187,17 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   streak_history JSONB NOT NULL DEFAULT '[]'::jsonb,
   last_celebrated_month INTEGER NOT NULL DEFAULT 0 CHECK (last_celebrated_month >= 0),
   onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  username TEXT,
+  bio TEXT,
+  avatar_url TEXT,
+  avatar_preset TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS username TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS avatar_preset TEXT;
 
 ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
 

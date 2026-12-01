@@ -569,7 +569,7 @@ export function StreakCelebrationModal({
                 TAKAR!&rdquo;
               </p>
 
-              <div className="mt-4 flex items-center justify-center gap-2 border-t border-white/10 pt-3 text-[11.5px] font-bold text-emerald-400">
+              <div className="mt-4 flex items-center justify-center gap-2 border-t border-white/10 pt-3 text-[11.5px] font-bold text-bento-mint">
                 <span>TAKAR — Asisten Takaran Nutrisi Harian</span>
               </div>
             </div>
@@ -580,7 +580,7 @@ export function StreakCelebrationModal({
                 type="button"
                 disabled={sharingBusy}
                 onClick={() => void handleNativeShare()}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-emeraldBrand text-[13.5px] font-bold text-white transition-colors hover:bg-emeraldBrand-hover disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF85B3] to-[#FFC145] text-[13.5px] font-extrabold text-[#111111] transition-transform hover:scale-[1.01] disabled:opacity-60"
               >
                 <Share2 className="h-4 w-4" strokeWidth={2} />
                 <span>Bagikan</span>
@@ -590,7 +590,7 @@ export function StreakCelebrationModal({
                 type="button"
                 disabled={sharingBusy}
                 onClick={() => void handleDownloadCard()}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white/10 text-[13.5px] font-bold text-white transition-colors hover:bg-white/15 disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white/10 text-[13.5px] font-bold text-white transition-colors hover:bg-white/15 disabled:opacity-60"
               >
                 <Download className="h-4 w-4" strokeWidth={2} />
                 <span>Unduh Gambar</span>
@@ -600,12 +600,12 @@ export function StreakCelebrationModal({
             <button
               type="button"
               onClick={() => void handleCopyText()}
-              className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.05] text-[12.5px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+              className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white/[0.05] text-[12.5px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
             >
               {copiedNotice ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-400" strokeWidth={2.2} />
-                  <span className="text-emerald-300">Teks Berhasil Disalin!</span>
+                  <Check className="h-4 w-4 text-bento-mint" strokeWidth={2.2} />
+                  <span className="text-bento-mint">Teks Berhasil Disalin!</span>
                 </>
               ) : (
                 <>

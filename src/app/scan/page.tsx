@@ -1,11 +1,19 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Camera, PenLine } from "lucide-react";
-import { AnalyzingStepper } from "@/components/scan/AnalyzingStepper";
 import { CameraViewfinder } from "@/components/scan/CameraViewfinder";
 import { Button } from "@/components/ui/Button";
+
+const AnalyzingStepper = dynamic(
+  () =>
+    import("@/components/scan/AnalyzingStepper").then(
+      (m) => m.AnalyzingStepper
+    ),
+  { ssr: false }
+);
 import {
   REVIEW_SESSION_STORAGE_KEY,
   type StoredReviewSession,

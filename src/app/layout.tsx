@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
-import { AuthProvider } from "@/components/AuthProvider";
-import { SplashScreen } from "@/components/SplashScreen";
+import { AppShell } from "@/components/AppShell";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -47,7 +47,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#F0FDF4",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0F" },
+  ],
 };
 
 export default function RootLayout({
@@ -56,12 +59,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className="min-h-dvh bg-[#EBEEF4] font-sans text-ink antialiased">
-        <SplashScreen />
-        <div className="mx-auto flex min-h-dvh w-full max-w-[460px] flex-col overflow-x-hidden bg-canvas shadow-[0_0_48px_rgb(0,0,0,0.05)]">
-          <AuthProvider>{children}</AuthProvider>
-        </div>
+    <html lang="id" suppressHydrationWarning>
+      <body className="min-h-dvh font-sans text-ink antialiased">
+        <ThemeProvider>
+          <AppShell>{children}</AppShell>
+        </ThemeProvider>
       </body>
     </html>
   );

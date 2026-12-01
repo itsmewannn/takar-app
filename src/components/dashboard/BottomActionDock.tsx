@@ -19,7 +19,7 @@ export function BottomActionDock() {
         className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-charcoal px-4 text-[14px] font-semibold text-white shadow-soft transition-all hover:bg-charcoal-hover active:scale-[0.99]"
       >
         <ScanLine
-          className="h-[18px] w-[18px] text-cyan-300"
+          className="h-[18px] w-[18px] text-bento-pink"
           strokeWidth={1.8}
         />
         <span>Profil Tubuh</span>

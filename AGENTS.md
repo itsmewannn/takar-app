@@ -15,29 +15,31 @@ Dokumen ini menjadi pegangan wajib untuk setiap sesi pengembangan aplikasi **TAK
 2. **Instant Client-Side Recalculation (< 16ms)**
    - Saat pengguna menekan chip koreksi porsi lokal (`centong`, `potong`, `sdm`, `butir`, `mangkuk`) atau mengganti metode masak di `/scan/review`, kalkulasi ulang berjalan sinkron di sisi klien via `useMealCalculator` menggunakan `nutrition-engine.ts` tanpa memanggil ulang API Vision.
 
-3. **Dev-Ready Zero-Key Fallback**
-   - Bila `GEMINI_API_KEY` kosong di `.env.local`, `/api/analyze-meal` otomatis memanggil `src/lib/mock-fallback.ts`.
-   - Bila `NEXT_PUBLIC_SUPABASE_URL` atau `NEXT_PUBLIC_SUPABASE_ANON_KEY` kosong, seluruh endpoint API (`/api/meals`, `/api/foods`, `/api/targets`) otomatis memakai in-memory/local store + sinkronisasi `localStorage` berbasis seed TKPI yang identik dengan `supabase/seed_tkpi.sql`.
-
-4. **Camera Stream + File Input Fallback**
-   - Halaman `/scan` menggunakan `navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } })` lengkap dengan panduan skala SVG (tepi piring ~24 cm & siluet sendok makan ~19 cm) serta `<input type="file" accept="image/*" capture="environment" />`.
+3. **Strict Auth Gate & Per-User Isolation (`user_id`)**
+   - Seluruh halaman utama wajib terautentikasi via `AuthProvider` (`persistSession: true`, `autoRefreshToken: true`).
+   - Seluruh pembacaan dan penyimpanan `meal_logs`, `user_targets`, dan `user_profiles` selalu terikat dengan `user_id` pengguna yang sedang login.
 
 ---
 
-## 2. Design System: Clean Soft-Minimalist Mobile App UI (Modern Fintech Card Style)
+## 2. Design System: Modern Playful Bento Grid (Light & Dark Mode)
 
-- **Canvas Background:** `#F6F8FB` (Soft Cool-White)
-- **Elevated Surface:** `#FFFFFF` dengan bayangan sangat halus `shadow-[0_8px_30px_rgb(0,0,0,0.04)]` dan minim border kaku.
-- **Primary Brand & Active State:** Deep Emerald (`#1B6B4A`) dengan aksen bentuk geometris lingkaran/lengkung transparan halus (`bg-white/10`) tanpa gradasi neon/norak.
-- **Secondary Action Surface:** Dark Charcoal (`#1C1E21`) dengan teks & ikon putih bersih.
-- **Radius Modern:** `rounded-3xl` untuk Hero Card & Bottom Sheet, `rounded-2xl` untuk kartu item, input, dan tombol aksi.
-- **Tipografi:** `Plus Jakarta Sans` untuk judul/label dan `JetBrains Mono` (`tabular-nums`) untuk seluruh angka kalori/makro/gramasi. Panah spinner bawaan browser pada `<input type="number">` wajib disembunyikan.
-- **Ikonografi:** Wajib menggunakan `lucide-react` (tanpa emoji pada elemen UI).
+- **Light & Dark Theme:** Mendukung Light Mode (`#FFFFFF`) dan Dark Mode (`#0B0B0F`) via `ThemeProvider` (`darkMode: "class"`).
+- **Pastel-Vibrant Bento Palette:**
+  - Lavender Hero: `#B8A4FF`
+  - Warm Yellow Tall Card: `#FFC145`
+  - Sky Blue Card: `#93C5FD`
+  - Soft Pink Card: `#FF85B3`
+  - Teks di atas kartu warna wajib berkontras tinggi (`#111111`).
+- **Navigasi & Interaksi:**
+  - *Horizontal Date/Filter Strip* (`Sun`–`Sat`) dengan state aktif berkontras terbalik (`#111111` di Light Mode, `#FFFFFF` di Dark Mode).
+  - *Floating Pill Bottom Navigation* (`rounded-full`) di bagian bawah dengan kontras terbalik dari latar utama.
+  - Transisi mikro `hover:scale-102`, `rounded-3xl`, bayangan lembut, dan *spacing* lega.
+- **Tipografi & Ikon:** `Plus Jakarta Sans` bold ber-tracking rapat untuk heading, `JetBrains Mono` (`tabular-nums`) untuk metrik angka, serta ikon `lucide-react`.
 
 ---
 
 ## 3. Jebakan Teknis (Technical Gotchas)
 
-- **Self-Hosted Fonts (`@fontsource-variable`)**: Gunakan `@fontsource-variable/plus-jakarta-sans` dan `@fontsource-variable/jetbrains-mono` alih-alih `next/font/google` agar `npm run build` tidak gagal pada environment tanpa koneksi ke `fonts.googleapis.com`.
-- **Next.js 15 Dynamic Route Params**: Pada Next.js 15 App Router, argumen `context.params` di Route Handler (`/api/meals/[id]/route.ts`) bertipe `Promise<{ id: string }>` dan wajib di-`await`.
+- **Self-Hosted Fonts (`@fontsource-variable`)**: Gunakan `@fontsource-variable/plus-jakarta-sans` dan `@fontsource-variable/jetbrains-mono` agar `npm run build` bebas ketergantungan jaringan eksternal.
+- **Next.js 15 Dynamic Route Params**: Pada Next.js 15 App Router, argumen `context.params` di Route Handler bertipe `Promise<{ id: string }>` dan wajib di-`await`.
 - **Akurasi Pembulatan Nutrisi**: Bulatkan hasil kalkulasi ke 1 desimal untuk makronutrisi (`protein_g`, `carbs_g`, `fat_g`) dan bilangan bulat untuk kilokalori (`kcal`, `hidden_kcal`).

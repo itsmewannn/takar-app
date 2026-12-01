@@ -115,6 +115,7 @@ export interface StreakBadgeDrawerProps {
   currentStreak: number;
   longestStreak: number;
   streakHistory: string[];
+  compactPillLabel?: string;
   onPreviewStreakTier: (previewDays: number, previousDays: number) => void;
   onPreviewMonthlyMilestone: () => void;
 }
@@ -188,10 +189,10 @@ const EVOLUTION_TIERS_LIST: Array<{
   {
     key: "green",
     range: "Hari 365+",
-    name: "Api Hijau",
+    name: "Api Mint",
     previewDays: 365,
     previousDays: 364,
-    chipColor: "bg-emerald-500/15 text-emerald-800 ring-emerald-400/60",
+    chipColor: "bg-bento-mint/30 text-[#111111] ring-bento-mint dark:text-bento-mint",
   },
 ];
 
@@ -199,6 +200,7 @@ export function StreakBadgeDrawer({
   currentStreak,
   longestStreak,
   streakHistory,
+  compactPillLabel,
   onPreviewStreakTier,
   onPreviewMonthlyMilestone,
 }: StreakBadgeDrawerProps) {
@@ -214,28 +216,39 @@ export function StreakBadgeDrawer({
 
   return (
     <>
-      {/* Badge Streak Interaktif di Header Dashboard */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Streak konsistensi ${currentStreak} hari (${tier.flameLabel}). Ketuk untuk rincian.`}
-        className={[
-          "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 shadow-soft ring-1 transition-transform hover:scale-[1.03] active:scale-95",
-          tier.pillBgClass,
-          tier.pillTextClass,
-          tier.ringClass,
-        ].join(" ")}
-      >
-        <EvolutionFlameIcon
-          tierKey={tier.key}
-          size={19}
-          scaleMultiplier={badgeFlameScale}
-        />
-        <span className="font-mono text-[13px] font-extrabold tabular-nums">
-          {currentStreak}
-        </span>
-        <span className="text-[11.5px] font-bold">Hari</span>
-      </button>
+      {/* Badge Streak Interaktif */}
+      {compactPillLabel ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Streak konsistensi ${currentStreak} hari (${tier.flameLabel}). Ketuk untuk rincian.`}
+          className="inline-flex h-7 items-center justify-center rounded-full bg-[#111111] px-3 text-[11px] font-bold tabular-nums text-white transition-transform hover:scale-105 active:scale-95"
+        >
+          {compactPillLabel}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Streak konsistensi ${currentStreak} hari (${tier.flameLabel}). Ketuk untuk rincian.`}
+          className={[
+            "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 shadow-soft ring-1 transition-transform hover:scale-[1.03] active:scale-95",
+            tier.pillBgClass,
+            tier.pillTextClass,
+            tier.ringClass,
+          ].join(" ")}
+        >
+          <EvolutionFlameIcon
+            tierKey={tier.key}
+            size={19}
+            scaleMultiplier={badgeFlameScale}
+          />
+          <span className="font-mono text-[13px] font-extrabold tabular-nums">
+            {currentStreak}
+          </span>
+          <span className="text-[11.5px] font-bold">Hari</span>
+        </button>
+      )}
 
       {/* Bottom Sheet Detail Streak, Evolusi 5 Panas Api & Tombol Pratinjau */}
       {open ? (
@@ -324,7 +337,7 @@ export function StreakBadgeDrawer({
                       className={[
                         "flex flex-col items-center rounded-xl py-2",
                         d.isToday
-                          ? "bg-surface shadow-soft ring-1 ring-emeraldBrand/35"
+                          ? "bg-surface shadow-soft ring-1 ring-bento-lavender"
                           : "",
                       ].join(" ")}
                     >
@@ -333,9 +346,9 @@ export function StreakBadgeDrawer({
                       </span>
                       <div
                         className={[
-                          "mt-1.5 flex h-8 w-8 items-center justify-center rounded-full font-mono text-[11px] font-bold tabular-nums",
+                          "mt-1.5 flex h-8 w-8 items-center justify-center rounded-full font-mono text-[11px] font-extrabold tabular-nums",
                           d.completed
-                            ? "bg-emeraldBrand text-white shadow-[0_4px_10px_rgb(27,107,74,0.25)]"
+                            ? "bg-bento-lavender text-[#111111] shadow-sm"
                             : "bg-subtle text-ink-secondary",
                         ].join(" ")}
                       >
@@ -429,7 +442,7 @@ export function StreakBadgeDrawer({
                   className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-surface text-[12px] font-bold text-ink shadow-soft transition-colors hover:bg-subtle"
                 >
                   <Award
-                    className="h-4 w-4 text-emeraldBrand"
+                    className="h-4 w-4 text-bento-pink"
                     strokeWidth={1.9}
                   />
                   <span>Lihat Pratinjau Apresiasi Bulanan</span>

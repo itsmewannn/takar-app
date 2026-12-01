@@ -12,6 +12,7 @@ const CoachRequestSchema = z.object({
   hiddenKcal: z.number().nonnegative().optional().default(0),
   mealCount: z.number().int().nonnegative().optional().default(0),
   timeOfDay: z.string().optional().default("Hari ini"),
+  userQuestion: z.string().max(400).optional(),
 });
 
 export interface CoachMenuOption {
@@ -121,9 +122,14 @@ function buildFallbackAdvice(
   );
   const remainingKcal = Math.round(req.targetKcal - req.consumedKcal);
   const options = DETERMINISTIC_MENU_CATALOG[req.goal];
+  const lowerQ = (req.userQuestion ?? "").trim().toLowerCase();
 
   let coachMessage: string;
-  if (req.goal === "Cutting" && remainingKcal < 0) {
+  if (lowerQ.includes("minyak") || lowerQ.includes("goreng")) {
+    coachMessage = `Hari ini total estimasi kalori minyak/bumbu tersembunyi di catatanmu ${Math.round(req.hiddenKcal)} kkal. Tips hemat kalori: ganti lauk goreng tepung (+135 kkal/100g) ke bakar/panggang (+18 kkal/100g) atau kukus/rebus (+0 kkal)!`;
+  } else if (lowerQ.includes("sarapan")) {
+    coachMessage = `Untuk sarapan besok (program ${req.goal}), paket ideal dari TKPI: 2 Butir Telur Rebus (171 kkal, 13.9g P) + 1 Centong Nasi Putih (130 kkal) + 1 Potong Tempe Panggang (105 kkal, 10.4g P) = 406 kkal & 26.7g protein!`;
+  } else if (req.goal === "Cutting" && remainingKcal < 0) {
     coachMessage = `Kalori hari ini sudah lewat ${Math.abs(remainingKcal)} kkal dari batas Cutting. Fokus hidrasi air putih dulu ya, dan kalau masih lapar pilih menu rebus/bening rendah kalori di bawah untuk besok.`;
   } else if (remainingProtein > 0) {
     coachMessage = `Kamu masih butuh ${remainingProtein}g protein lagi (sisa ruang ${Math.max(0, remainingKcal)} kkal) untuk target ${req.goal}. Pilih salah satu kombinasi lauk lokal rendah minyak ini:`;
@@ -225,7 +231,7 @@ Program: ${reqData.goal}
 Protein saat ini: ${roundToOneDecimal(reqData.consumedProteinG)}g dari target ${reqData.targetProteinG}g (kurang ${remainingProtein}g)
 Kalori saat ini: ${Math.round(reqData.consumedKcal)} kkal dari batas ${reqData.targetKcal} kkal (selisih ${remainingKcal} kkal)
 Kalori minyak tersembunyi hari ini: ${Math.round(reqData.hiddenKcal)} kkal
-
+${reqData.userQuestion ? `Pertanyaan spesifik user: "${reqData.userQuestion}"\n` : ""}
 Kandidat menu TKPI terkalibrasi (JANGAN ubah angka protein/kalori ini):
 ${menuCandidates
   .map(

@@ -62,12 +62,12 @@ function buildMilestoneCopy(
 }
 
 const SPARK_PARTICLES = [
-  { left: "12%", bottom: "18%", delay: "0ms", color: "bg-amber-300" },
-  { left: "24%", bottom: "28%", delay: "450ms", color: "bg-emerald-300" },
-  { left: "38%", bottom: "14%", delay: "900ms", color: "bg-cyan-300" },
-  { left: "64%", bottom: "22%", delay: "300ms", color: "bg-amber-200" },
-  { left: "78%", bottom: "16%", delay: "750ms", color: "bg-emerald-300" },
-  { left: "88%", bottom: "30%", delay: "1150ms", color: "bg-purple-300" },
+  { left: "12%", bottom: "18%", delay: "0ms", color: "bg-bento-yellow" },
+  { left: "24%", bottom: "28%", delay: "450ms", color: "bg-bento-mint" },
+  { left: "38%", bottom: "14%", delay: "900ms", color: "bg-bento-blue" },
+  { left: "64%", bottom: "22%", delay: "300ms", color: "bg-bento-pink" },
+  { left: "78%", bottom: "16%", delay: "750ms", color: "bg-bento-mint" },
+  { left: "88%", bottom: "30%", delay: "1150ms", color: "bg-bento-lavender" },
 ];
 
 export function MonthlyMilestoneModal({
@@ -93,11 +93,11 @@ export function MonthlyMilestoneModal({
       aria-label={`Apresiasi Konsistensi Bulan ke-${monthNumber}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#070D17]/95 p-4 backdrop-blur-md"
     >
-      <div className="relative flex max-h-[92dvh] w-full max-w-[420px] flex-col justify-between overflow-y-auto rounded-3xl bg-[#0F172A] p-6 text-white shadow-[0_24px_70px_rgba(0,0,0,0.65)] ring-1 ring-white/12">
+      <div className="relative flex max-h-[92dvh] w-full max-w-[420px] flex-col justify-between overflow-y-auto rounded-3xl border border-[#2B2446] bg-[#131022] p-6 text-white shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
         {/* Glow Latar Selebrasi */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-emeraldBrand/30 blur-3xl"
+          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-bento-lavender/25 blur-3xl"
         />
 
         {/* Partikel Selebrasi Halus */}
@@ -155,7 +155,7 @@ export function MonthlyMilestoneModal({
 
           <p
             style={{ animationDelay: "900ms" }}
-            className="animate-kinetic-reveal mt-2.5 text-[13.5px] font-medium leading-relaxed text-emerald-200/95"
+            className="animate-kinetic-reveal mt-2.5 text-[13.5px] font-medium leading-relaxed text-bento-lavender"
           >
             {copy.paragraph2}
           </p>
@@ -173,7 +173,7 @@ export function MonthlyMilestoneModal({
                 TAKAR CONSISTENCY BADGE
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-bento-mint">
               <Sparkles className="h-3 w-3" strokeWidth={2} />
               Verified
             </span>
@@ -184,7 +184,7 @@ export function MonthlyMilestoneModal({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Konsistensi
               </p>
-              <p className="mt-1 font-mono text-[15px] font-extrabold tabular-nums text-amber-300">
+              <p className="mt-1 font-mono text-[15px] font-extrabold tabular-nums text-bento-yellow">
                 {effectiveDays} Hari
               </p>
             </div>
@@ -202,7 +202,7 @@ export function MonthlyMilestoneModal({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Rata Protein
               </p>
-              <p className="mt-1 font-mono text-[15px] font-extrabold tabular-nums text-emerald-300">
+              <p className="mt-1 font-mono text-[15px] font-extrabold tabular-nums text-bento-pink">
                 {Math.round(avgProteinG)}g
               </p>
             </div>

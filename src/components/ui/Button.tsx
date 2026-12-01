@@ -21,21 +21,21 @@ export function Button({
 }: ButtonProps) {
   const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-emeraldBrand text-white shadow-[0_8px_20px_rgb(27,107,74,0.2)] hover:bg-emeraldBrand-hover active:scale-[0.99]",
+      "bg-gradient-to-r from-[#FF85B3] to-[#FFC145] text-[#111111] font-extrabold shadow-[0_10px_24px_rgba(255,133,179,0.24)] hover:brightness-105 active:scale-[0.99]",
     charcoal:
-      "bg-charcoal text-white shadow-soft hover:bg-charcoal-hover active:scale-[0.99]",
+      "bg-[#111111] text-white font-bold shadow-soft hover:bg-[#23232F] active:scale-[0.99] dark:bg-[#232038]",
     secondary:
-      "bg-surface text-ink shadow-soft ring-1 ring-slate-200/70 hover:bg-subtle active:scale-[0.99]",
+      "bg-surface text-ink font-bold shadow-soft ring-1 ring-hairline hover:bg-subtle active:scale-[0.99]",
     subtle:
-      "bg-subtle text-ink hover:bg-slate-200/70 active:scale-[0.99]",
+      "bg-subtle text-ink font-bold hover:opacity-90 active:scale-[0.99]",
     ghost:
-      "bg-transparent text-ink-secondary hover:bg-subtle hover:text-ink",
+      "bg-transparent text-ink-secondary font-semibold hover:bg-subtle hover:text-ink",
   };
 
   const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
-    sm: "h-9 px-3.5 text-[13px] rounded-xl gap-1.5",
-    md: "h-12 px-4 text-[14px] rounded-2xl gap-2",
-    lg: "h-[52px] px-5 text-[15px] rounded-2xl gap-2",
+    sm: "h-9 px-4 text-[13px] rounded-full gap-1.5",
+    md: "h-12 px-5 text-[14px] rounded-full gap-2",
+    lg: "h-[52px] px-6 text-[15px] rounded-full gap-2",
   };
 
   return (
@@ -43,7 +43,7 @@ export function Button({
       type={props.type ?? "button"}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emeraldBrand/35 disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex items-center justify-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bento-lavender/50 disabled:cursor-not-allowed disabled:opacity-55",
         variantClasses[variant],
         sizeClasses[size],
         fullWidth ? "w-full" : "",
@@ -54,7 +54,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} />
+        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.2} />
       ) : null}
       {children}
     </button>

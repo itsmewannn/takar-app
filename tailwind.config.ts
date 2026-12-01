@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -8,31 +9,42 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      scale: {
+        "102": "1.02",
+      },
       colors: {
-        canvas: "#F6F8FB",
-        surface: "#FFFFFF",
-        subtle: "#EEF2F6",
-        hairline: "#E8EDF3",
-        frame: "#E2E8F0",
+        canvas: "var(--color-canvas)",
+        surface: "var(--color-surface)",
+        subtle: "var(--color-subtle)",
+        hairline: "var(--color-hairline)",
+        frame: "var(--color-frame)",
         ink: {
-          DEFAULT: "#14171A",
-          secondary: "#64748B",
+          DEFAULT: "var(--color-ink)",
+          secondary: "var(--color-ink-secondary)",
+          onCard: "#111111",
+        },
+        bento: {
+          lavender: "#B8A4FF",
+          yellow: "#FFC145",
+          blue: "#93C5FD",
+          pink: "#FF85B3",
+          mint: "#6EE7B7",
         },
         emeraldBrand: {
-          DEFAULT: "#1B6B4A",
-          hover: "#15573C",
-          soft: "#E6F4EE",
+          DEFAULT: "#B8A4FF",
+          hover: "#A58DFB",
+          soft: "#F1ECFF",
         },
         charcoal: {
-          DEFAULT: "#1C1E21",
-          hover: "#2A2D32",
+          DEFAULT: "#111111",
+          hover: "#232329",
         },
         terracotta: {
           DEFAULT: "#E05A3A",
           hover: "#C94B2D",
           soft: "#FFF0EC",
         },
-        protein: "#1B6B4A",
+        protein: "#B8A4FF",
         carbs: {
           DEFAULT: "#D97706",
           soft: "#FEF3C7",
@@ -45,12 +57,13 @@ const config: Config = {
           DEFAULT: "#B45309",
           bg: "#FEF3C7",
         },
-        viewfinder: "#0F1318",
+        viewfinder: "#0B0B0F",
       },
       boxShadow: {
-        soft: "0 8px 30px rgb(0 0 0 / 0.04)",
-        float: "0 12px 36px rgb(27 107 74 / 0.16)",
-        sheet: "0 -6px 30px rgb(0 0 0 / 0.04)",
+        soft: "0 10px 30px rgb(0 0 0 / 0.05)",
+        bento: "0 12px 32px rgb(17 17 17 / 0.06)",
+        float: "0 16px 40px rgb(0 0 0 / 0.16)",
+        sheet: "0 -8px 30px rgb(0 0 0 / 0.06)",
       },
       fontFamily: {
         sans: [

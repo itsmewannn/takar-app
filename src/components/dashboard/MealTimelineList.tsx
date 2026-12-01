@@ -13,7 +13,15 @@ const MEAL_TYPE_LABELS: Record<MealType, string> = {
   camilan: "Camilan",
 };
 
-function formatTimeId(isoString: string): string {
+const BENTO_DOT_STYLES = [
+  "bg-bento-lavender text-[#111111]",
+  "bg-bento-yellow text-[#111111]",
+  "bg-bento-blue text-[#111111]",
+  "bg-bento-pink text-[#111111]",
+];
+
+function formatTimeId(isoString?: string | null): string {
+  if (!isoString) return "--.--";
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return "--.--";
   return d.toLocaleTimeString("id-ID", {
@@ -23,21 +31,13 @@ function formatTimeId(isoString: string): string {
   });
 }
 
-function isHighOilMeal(meal: MealLogWithItems): boolean {
-  const items = meal.meal_items ?? [];
+function isHighOilMeal(meal?: MealLogWithItems | null): boolean {
+  const items = Array.isArray(meal?.meal_items) ? meal.meal_items : [];
   const totalHiddenKcal = items.reduce(
-    (sum, item) => sum + Number(item.hidden_kcal || 0),
+    (sum, item) => sum + Number(item?.hidden_kcal || 0),
     0
   );
-  if (totalHiddenKcal >= 90) return true;
-  const hasDeepFried = items.some(
-    (item) =>
-      item.cooking_method === "goreng" ||
-      item.cooking_method === "goreng_tepung" ||
-      item.cooking_method === "balado" ||
-      item.cooking_method === "santan"
-  );
-  return hasDeepFried && Number(meal.total_protein_g) < 22;
+  return totalHiddenKcal >= 90;
 }
 
 export interface MealTimelineListProps {
@@ -52,15 +52,15 @@ export function MealTimelineList({
   if (meals.length === 0) {
     return (
       <EmptyState
-        title="Belum ada riwayat makan hari ini"
-        description="Mulai scan piring makanmu atau tambahkan lauk manual untuk memantau target protein."
+        title="Belum ada makanan tercatat"
+        description="Yuk foto sepiring makananmu atau cari lauk dari tabel TKPI."
         action={
           <Link
-            href="/scan/review?mode=manual"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-subtle px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-slate-200/75"
+            href="/scan"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-[13px] font-bold text-white transition-transform hover:scale-102 dark:bg-[#FFFFFF] dark:text-[#111111]"
           >
-            <Plus className="h-4 w-4" strokeWidth={1.8} />
-            <span>Catat Manual</span>
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            <span>Mulai Scan Makanan</span>
           </Link>
         }
       />
@@ -68,9 +68,12 @@ export function MealTimelineList({
   }
 
   return (
-    <div className="divide-y divide-slate-100">
-      {meals.map((meal) => {
-        const itemNames = (meal.meal_items ?? []).map((i) => i.display_name);
+    <div className="space-y-2.5">
+      {(meals ?? []).map((meal, index) => {
+        const itemsList = Array.isArray(meal?.meal_items) ? meal.meal_items : [];
+        const itemNames = itemsList
+          .map((i) => i?.display_name)
+          .filter((n): n is string => Boolean(n));
         const summaryLine =
           itemNames.length > 0
             ? itemNames.slice(0, 3).join(", ") +
@@ -78,38 +81,34 @@ export function MealTimelineList({
             : "Catatan makan";
 
         const highOil = isHighOilMeal(meal);
-        const hiddenSum = (meal.meal_items ?? []).reduce(
-          (acc, i) => acc + Number(i.hidden_kcal || 0),
+        const hiddenSum = itemsList.reduce(
+          (acc, i) => acc + Number(i?.hidden_kcal || 0),
           0
         );
+        const badgeStyle =
+          BENTO_DOT_STYLES[index % BENTO_DOT_STYLES.length] ??
+          BENTO_DOT_STYLES[0];
 
         return (
           <article
             key={meal.id}
-            className="flex items-center gap-3.5 py-3.5 first:pt-1 last:pb-1"
+            className="flex items-center gap-3.5 rounded-3xl border border-hairline bg-surface p-3.5 shadow-soft transition-transform duration-200 hover:scale-102"
           >
-            {/* Ikon bulat pastel: hijau untuk tinggi protein, oranye lembut untuk tinggi minyak/gorengan */}
             <div
-              className={[
-                "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
-                highOil
-                  ? "bg-terracotta-soft text-terracotta"
-                  : "bg-emeraldBrand-soft text-emeraldBrand",
-              ].join(" ")}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${badgeStyle}`}
             >
               {highOil ? (
-                <Flame className="h-5 w-5" strokeWidth={1.8} />
+                <Flame className="h-5 w-5" strokeWidth={2} />
               ) : (
-                <Drumstick className="h-5 w-5" strokeWidth={1.8} />
+                <Drumstick className="h-5 w-5" strokeWidth={2} />
               )}
             </div>
 
-            {/* Nama lauk & jam makan di tengah */}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold leading-snug text-ink">
+              <p className="truncate text-[14.5px] font-bold leading-snug text-ink">
                 {summaryLine}
               </p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-secondary">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-ink-secondary">
                 <span className="font-mono tabular-nums">
                   {formatTimeId(meal.logged_at)}
                 </span>
@@ -120,21 +119,20 @@ export function MealTimelineList({
                 {hiddenSum > 0 ? (
                   <>
                     <span>•</span>
-                    <span className="font-mono text-[11px] tabular-nums text-terracotta">
-                      +{hiddenSum} kkal minyak
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-terracotta">
+                      +{hiddenSum} minyak
                     </span>
                   </>
                 ) : null}
               </div>
             </div>
 
-            {/* Angka tebal rata kanan */}
             <div className="shrink-0 text-right font-mono tabular-nums">
-              <p className="text-[15px] font-bold text-emeraldBrand">
-                +{Math.round(Number(meal.total_protein_g))}g P
-              </p>
-              <p className="mt-0.5 text-[12px] font-medium text-ink-secondary">
-                {Math.round(Number(meal.total_kcal)).toLocaleString("id-ID")}{" "}
+              <span className="inline-block rounded-full bg-bento-lavender/35 px-2.5 py-0.5 text-[12.5px] font-extrabold text-ink dark:bg-bento-lavender dark:text-[#111111]">
+                +{Math.round(Number(meal?.total_protein_g || 0))}g P
+              </span>
+              <p className="mt-1 text-[11.5px] font-semibold text-ink-secondary">
+                {Math.round(Number(meal?.total_kcal || 0)).toLocaleString("id-ID")}{" "}
                 kkal
               </p>
             </div>
@@ -144,9 +142,9 @@ export function MealTimelineList({
                 type="button"
                 aria-label="Hapus catatan makan"
                 onClick={() => onDeleteMeal(meal.id)}
-                className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-subtle hover:text-terracotta"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-subtle hover:text-terracotta"
               >
-                <Trash2 className="h-4 w-4" strokeWidth={1.7} />
+                <Trash2 className="h-4 w-4" strokeWidth={1.8} />
               </button>
             ) : null}
           </article>
