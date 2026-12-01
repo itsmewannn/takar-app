@@ -1,23 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
+import { ArrowRight, Check, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { PROFILE_UPDATED_EVENT, useAuth } from "@/components/AuthProvider";
 import { BentoInlineLoader } from "@/components/SplashScreen";
-import { formatLocalDateYmd } from "@/lib/body-profile-engine";
+import {
+  buildDefaultUserProfile,
+  formatLocalDateYmd,
+} from "@/lib/body-profile-engine";
+import {
+  readDailyHydrationMl,
+  readHydrationGoalMl,
+} from "@/lib/hydration-storage";
 import { roundToOneDecimal } from "@/lib/nutrition-engine";
 import type {
   MealLogWithItems,
   UserProfileRow,
   UserTargetRow,
 } from "@/types/database.types";
-import type { CoachAdviceResponse } from "@/app/api/coach-advice/route";
+import type {
+  TakaChatApiResponse,
+  TakaRecommendedPackage,
+} from "@/app/api/taka-ai/route";
 
 interface ChatTurn {
   id: string;
   role: "user" | "assistant";
   text: string;
-  pending?: boolean;
 }
 
 const GOAL_BADGE_MAP = {
@@ -26,6 +35,43 @@ const GOAL_BADGE_MAP = {
   bulking: { badge: "Bulking", apiGoal: "Bulking" as const },
 };
 
+const QUICK_PROMPT_CHIPS: Array<{
+  label: string;
+  prompt: string;
+  bgClass: string;
+}> = [
+  {
+    label: "Rekomendasi makan malam",
+    prompt:
+      "Rekomendasi makan malam enak di warteg/kos yang pas sama sisa kalori & proteinku hari ini dong!",
+    bgClass: "bg-bento-pink",
+  },
+  {
+    label: "Cara kejar sisa protein",
+    prompt:
+      "Gimana cara paling praktis kejar sisa target proteinku hari ini tanpa kelebihan kalori minyak?",
+    bgClass: "bg-bento-blue",
+  },
+  {
+    label: "Tips pola tidur & recovery",
+    prompt:
+      "Kasih tips jam tidur & recovery otot supaya progres programku makin optimal.",
+    bgClass: "bg-bento-lavender",
+  },
+  {
+    label: "Cek kalori jajanan",
+    prompt:
+      "Kalau lagi pengen jajan sore atau ngopi susu, gimana triknya biar nggak ngerusak defisit/target harianku?",
+    bgClass: "bg-bento-yellow",
+  },
+  {
+    label: "Strategi olahraga",
+    prompt:
+      "Saran kombinasi latihan & waktu makan sebelum/sesudah olahraga sesuai profil tubuhku dong.",
+    bgClass: "bg-bento-mint",
+  },
+];
+
 function mealIsoToLocalYmd(isoString?: string | null): string {
   if (!isoString) return "";
   const parsed = new Date(isoString);
@@ -33,60 +79,117 @@ function mealIsoToLocalYmd(isoString?: string | null): string {
   return formatLocalDateYmd(parsed);
 }
 
+function getLocalTimeGreetingLabel(): string {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour < 11) return "Pagi ini";
+  if (hour >= 11 && hour < 15) return "Siang ini";
+  if (hour >= 15 && hour < 18) return "Sore ini";
+  return "Malam ini";
+}
+
+/**
+ * Render teks percakapan natural (mendukung **bold** dan baris baru / bullet)
+ * secara aman tanpa dangerouslySetInnerHTML.
+ */
+function FormattedChatText({ text }: { text: string }) {
+  const paragraphs = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-2">
+      {paragraphs.map((para, pIdx) => {
+        const lines = para.split("\n");
+        return (
+          <p key={pIdx} className="leading-relaxed">
+            {lines.map((line, lIdx) => {
+              const segments = line.split(/(\*\*[^*]+\*\*)/g);
+              return (
+                <React.Fragment key={lIdx}>
+                  {lIdx > 0 && <br />}
+                  {segments.map((seg, sIdx) => {
+                    if (seg.startsWith("**") && seg.endsWith("**")) {
+                      return (
+                        <strong key={sIdx} className="font-extrabold">
+                          {seg.slice(2, -2)}
+                        </strong>
+                      );
+                    }
+                    return <React.Fragment key={sIdx}>{seg}</React.Fragment>;
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function TakaAiCoachPage() {
   const { user, getAuthHeaders } = useAuth();
 
-  const [goalType, setGoalType] = React.useState<
-    "rekomposisi" | "cutting" | "bulking"
-  >("rekomposisi");
+  const [profile, setProfile] = React.useState<UserProfileRow | null>(null);
   const [target, setTarget] = React.useState({
     daily_kcal: 2200,
     daily_protein_g: 135,
+    daily_carbs_g: 220,
+    daily_fat_g: 60,
   });
   const [consumed, setConsumed] = React.useState({
-    kcal: 1640,
-    protein_g: 112,
-    hidden_kcal: 85,
-    meal_count: 2,
+    kcal: 0,
+    protein_g: 0,
+    carbs_g: 0,
+    fat_g: 0,
+    hidden_kcal: 0,
+    meal_count: 0,
   });
-
-  const [advice, setAdvice] = React.useState<CoachAdviceResponse>({
-    coach_message:
-      "Tenang! Ini analisis sisa makromu & kombinasi lauk warteg paling pas tanpa minyak berlebih:",
-    menus: [
-      {
-        title: "Ayam Bakar Dada + Sayur Bening + 1/2 Nasi",
-        portion_note: "100g dada ayam + 1 mangkuk bayam + 50g nasi",
-        reason:
-          "Menutup penuh target protein harianmu dan menyisakan buffer kalori aman!",
-        protein_g: 35.4,
-        kcal: 330,
-      },
-      {
-        title: "2 Telur Rebus + Pepes Tahu",
-        portion_note: "110g telur rebus + 100g tahu kukus tanpa minyak",
-        reason: "Opsi hemat tinggi protein dengan lemak jenuh rendah.",
-        protein_g: 24.8,
-        kcal: 265,
-      },
-    ],
-    source: "deterministic_fallback",
+  const [todayMealSummaries, setTodayMealSummaries] = React.useState<string[]>(
+    []
+  );
+  const [hydration, setHydration] = React.useState({
+    ml: 1500,
+    goalMl: 2500,
   });
 
   const [messages, setMessages] = React.useState<ChatTurn[]>([]);
-  const [inputText, setInputText] = React.useState("");
-  const [loadingAdvice, setLoadingAdvice] = React.useState(false);
-  const [sendingChat, setSendingChat] = React.useState(false);
-  const [loggingMenuTitle, setLoggingMenuTitle] = React.useState<string | null>(
+  const [menus, setMenus] = React.useState<TakaRecommendedPackage[]>([]);
+  const [shouldShowMenus, setShouldShowMenus] = React.useState(false);
+  const [aiSource, setAiSource] = React.useState<
+    "gemini_2_5_flash" | "fallback_no_key" | "fallback_error"
+  >("gemini_2_5_flash");
+  const [fallbackNotice, setFallbackNotice] = React.useState<string | null>(
     null
   );
+
+  const [inputText, setInputText] = React.useState("");
+  const [isThinking, setIsThinking] = React.useState(false);
+  const [loggingMenuId, setLoggingMenuId] = React.useState<string | null>(null);
   const [toastMsg, setToastMsg] = React.useState<string | null>(null);
-  const chatEndRef = React.useRef<HTMLDivElement | null>(null);
+
+  const chatBottomRef = React.useRef<HTMLDivElement | null>(null);
+  const initializedForUserRef = React.useRef<string>("");
 
   const userId = user?.id ?? "";
   const mealsCacheKey = userId ? `takar_meals_v2_${userId}` : "";
   const targetCacheKey = userId ? `takar_target_v2_${userId}` : "";
   const profileCacheKey = userId ? `takar_profile_v2_${userId}` : "";
+  const chatSessionStorageKey = userId
+    ? `takar_ai_chat_session_v2_${userId}`
+    : "";
+
+  const displayName =
+    user?.username?.trim() ||
+    profile?.username?.trim() ||
+    user?.name?.trim() ||
+    profile?.display_name?.trim() ||
+    user?.email?.split("@")[0] ||
+    "Sobat";
+
+  const goalKey: keyof typeof GOAL_BADGE_MAP =
+    profile?.goal_program === "cutting" ||
+    profile?.goal_program === "bulking" ||
+    profile?.goal_program === "rekomposisi"
+      ? profile.goal_program
+      : "rekomposisi";
 
   const showToast = React.useCallback((msg: string) => {
     setToastMsg(msg);
@@ -95,245 +198,434 @@ export default function TakaAiCoachPage() {
     }, 2600);
   }, []);
 
-  const fetchedForUserRef = React.useRef<string>("");
+  const scrollToLatestMessage = React.useCallback(() => {
+    window.requestAnimationFrame(() => {
+      chatBottomRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    });
+  }, []);
 
-  React.useEffect(() => {
-    if (!userId || fetchedForUserRef.current === userId) return;
-    fetchedForUserRef.current = userId;
+  const computeMealsSnapshot = React.useCallback((list: MealLogWithItems[]) => {
     const todayYmd = formatLocalDateYmd(new Date());
+    const todayList = (Array.isArray(list) ? list : []).filter(
+      (m) => mealIsoToLocalYmd(m?.logged_at) === todayYmd
+    );
 
-    let resolvedGoal: "rekomposisi" | "cutting" | "bulking" = "rekomposisi";
-    let resolvedTargetKcal = 2200;
-    let resolvedTargetProt = 135;
-    let resolvedConsumedKcal = 0;
-    let resolvedConsumedProt = 0;
-    let resolvedHiddenKcal = 0;
-    let resolvedMealCount = 0;
+    let kcal = 0;
+    let prot = 0;
+    let carbs = 0;
+    let fat = 0;
+    let hidden = 0;
+    const summaries: string[] = [];
+
+    for (const m of todayList) {
+      kcal += Number(m?.total_kcal) || 0;
+      prot += Number(m?.total_protein_g) || 0;
+      carbs += Number(m?.total_carbs_g) || 0;
+      fat += Number(m?.total_fat_g) || 0;
+      const itemNames: string[] = [];
+      for (const it of m?.meal_items ?? []) {
+        hidden += Number(it?.hidden_kcal) || 0;
+        if (it?.display_name) itemNames.push(it.display_name);
+      }
+      if (itemNames.length > 0) {
+        summaries.push(`${m.meal_type}: ${itemNames.join(", ")}`);
+      }
+    }
+
+    return {
+      consumed: {
+        kcal: Math.round(kcal),
+        protein_g: roundToOneDecimal(prot),
+        carbs_g: roundToOneDecimal(carbs),
+        fat_g: roundToOneDecimal(fat),
+        hidden_kcal: Math.round(hidden),
+        meal_count: todayList.length,
+      },
+      summaries,
+    };
+  }, []);
+
+  const hydrateLocalContext = React.useCallback(() => {
+    if (!userId) return null;
+    const todayYmd = formatLocalDateYmd(new Date());
+    const waterMl = readDailyHydrationMl(userId, todayYmd);
+    const waterGoalMl = readHydrationGoalMl(userId);
+    setHydration({ ml: waterMl, goalMl: waterGoalMl });
+
+    let resolvedProfile = buildDefaultUserProfile(userId, user?.name);
+    let resolvedTarget = {
+      daily_kcal: 2200,
+      daily_protein_g: 135,
+      daily_carbs_g: 220,
+      daily_fat_g: 60,
+    };
+    let resolvedMeals: MealLogWithItems[] = [];
 
     try {
-      const cachedProfile = localStorage.getItem(profileCacheKey);
-      if (cachedProfile) {
-        const p = JSON.parse(cachedProfile) as Partial<UserProfileRow>;
-        if (
-          p?.goal_program === "cutting" ||
-          p?.goal_program === "bulking" ||
-          p?.goal_program === "rekomposisi"
-        ) {
-          resolvedGoal = p.goal_program;
-        }
+      const rawP = localStorage.getItem(profileCacheKey);
+      if (rawP) {
+        resolvedProfile = {
+          ...resolvedProfile,
+          ...(JSON.parse(rawP) as Partial<UserProfileRow>),
+        };
       }
-
-      const cachedTarget = localStorage.getItem(targetCacheKey);
-      if (cachedTarget) {
-        const t = JSON.parse(cachedTarget) as Partial<UserTargetRow>;
-        resolvedTargetKcal = Number(t?.daily_kcal) || 2200;
-        resolvedTargetProt = Number(t?.daily_protein_g) || 135;
+      const rawT = localStorage.getItem(targetCacheKey);
+      if (rawT) {
+        const t = JSON.parse(rawT) as Partial<UserTargetRow>;
+        resolvedTarget = {
+          daily_kcal: Number(t?.daily_kcal) || 2200,
+          daily_protein_g: Number(t?.daily_protein_g) || 135,
+          daily_carbs_g: Number(t?.daily_carbs_g) || 220,
+          daily_fat_g: Number(t?.daily_fat_g) || 60,
+        };
       }
-
-      const cachedMeals = localStorage.getItem(mealsCacheKey);
-      if (cachedMeals) {
-        const list = JSON.parse(cachedMeals) as MealLogWithItems[];
-        if (Array.isArray(list)) {
-          const todayList = list.filter(
-            (m) => mealIsoToLocalYmd(m?.logged_at) === todayYmd
-          );
-          resolvedMealCount = todayList.length;
-          for (const m of todayList) {
-            resolvedConsumedKcal += Number(m?.total_kcal) || 0;
-            resolvedConsumedProt += Number(m?.total_protein_g) || 0;
-            for (const it of m?.meal_items ?? []) {
-              resolvedHiddenKcal += Number(it?.hidden_kcal) || 0;
-            }
-          }
-        }
+      const rawM = localStorage.getItem(mealsCacheKey);
+      if (rawM) {
+        const parsedM = JSON.parse(rawM) as MealLogWithItems[];
+        if (Array.isArray(parsedM)) resolvedMeals = parsedM;
       }
     } catch {
       // Abaikan error storage
     }
 
-    setGoalType(resolvedGoal);
-    setTarget({
-      daily_kcal: resolvedTargetKcal,
-      daily_protein_g: resolvedTargetProt,
-    });
-    setConsumed({
-      kcal: Math.round(resolvedConsumedKcal),
-      protein_g: roundToOneDecimal(resolvedConsumedProt),
-      hidden_kcal: Math.round(resolvedHiddenKcal),
-      meal_count: resolvedMealCount,
-    });
+    const snap = computeMealsSnapshot(resolvedMeals);
+    setProfile(resolvedProfile);
+    setTarget(resolvedTarget);
+    setConsumed(snap.consumed);
+    setTodayMealSummaries(snap.summaries);
 
+    return {
+      profile: resolvedProfile,
+      target: resolvedTarget,
+      consumed: snap.consumed,
+      summaries: snap.summaries,
+      hydration: { ml: waterMl, goalMl: waterGoalMl },
+    };
+  }, [
+    userId,
+    user?.name,
+    profileCacheKey,
+    targetCacheKey,
+    mealsCacheKey,
+    computeMealsSnapshot,
+  ]);
+
+  // Sinkronisasi otomatis saat Custom Profil diperbarui dari /profil
+  React.useEffect(() => {
+    if (!userId) return;
+    const handleSync = () => {
+      hydrateLocalContext();
+    };
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleSync);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleSync);
+  }, [userId, hydrateLocalContext]);
+
+  const buildApiContextPayload = React.useCallback(
+    (override?: ReturnType<typeof hydrateLocalContext>) => {
+      const p = override?.profile ?? profile;
+      const t = override?.target ?? target;
+      const c = override?.consumed ?? consumed;
+      const s = override?.summaries ?? todayMealSummaries;
+      const h = override?.hydration ?? hydration;
+      const rawGoal = p?.goal_program;
+      const gKey: keyof typeof GOAL_BADGE_MAP =
+        rawGoal === "cutting" ||
+        rawGoal === "bulking" ||
+        rawGoal === "rekomposisi"
+          ? rawGoal
+          : "rekomposisi";
+
+      const resolvedName =
+        user?.username?.trim() ||
+        p?.username?.trim() ||
+        user?.name?.trim() ||
+        p?.display_name?.trim() ||
+        user?.email?.split("@")[0] ||
+        "Sobat";
+
+      return {
+        userName: resolvedName,
+        gender: p?.gender === "wanita" ? ("wanita" as const) : ("pria" as const),
+        age: Number(p?.age) || 25,
+        weightKg: Number(p?.weight_kg) || 68,
+        heightCm: Number(p?.height_cm) || 170,
+        bmi: Number(p?.bmi) || 23.5,
+        goal: GOAL_BADGE_MAP[gKey].apiGoal,
+        streakDays: Math.max(0, Math.floor(Number(p?.current_streak) || 0)),
+        consumedKcal: Math.max(0, Math.round(Number(c?.kcal) || 0)),
+        targetKcal: Math.max(800, Number(t?.daily_kcal) || 2200),
+        consumedProteinG: Math.max(
+          0,
+          roundToOneDecimal(Number(c?.protein_g) || 0)
+        ),
+        targetProteinG: Math.max(30, Number(t?.daily_protein_g) || 135),
+        consumedCarbsG: Math.max(
+          0,
+          roundToOneDecimal(Number(c?.carbs_g) || 0)
+        ),
+        targetCarbsG: Math.max(0, Number(t?.daily_carbs_g) || 220),
+        consumedFatG: Math.max(0, roundToOneDecimal(Number(c?.fat_g) || 0)),
+        targetFatG: Math.max(10, Number(t?.daily_fat_g) || 60),
+        hiddenKcal: Math.max(0, Math.round(Number(c?.hidden_kcal) || 0)),
+        hydrationMl: Math.max(0, Number(h?.ml) || 0),
+        hydrationGoalMl: Math.max(500, Number(h?.goalMl) || 2500),
+        todayMealsSummary: s,
+        localTimeLabel: getLocalTimeGreetingLabel(),
+      };
+    },
+    [profile, target, consumed, todayMealSummaries, hydration, user]
+  );
+
+  // Simpan sesi percakapan ke sessionStorage agar mulus saat berpindah tab
+  const persistChatSession = React.useCallback(
+    (
+      nextMessages: ChatTurn[],
+      nextMenus: TakaRecommendedPackage[],
+      nextShowMenus: boolean,
+      nextSource: "gemini_2_5_flash" | "fallback_no_key" | "fallback_error",
+      nextNotice: string | null
+    ) => {
+      if (!chatSessionStorageKey) return;
+      try {
+        sessionStorage.setItem(
+          chatSessionStorageKey,
+          JSON.stringify({
+            messages: nextMessages.slice(-20),
+            menus: nextMenus,
+            shouldShowMenus: nextShowMenus,
+            aiSource: nextSource,
+            fallbackNotice: nextNotice,
+          })
+        );
+      } catch {
+        // Abaikan error storage
+      }
+    },
+    [chatSessionStorageKey]
+  );
+
+  const sendMessageToTaka = React.useCallback(
+    async (
+      promptText: string,
+      priorTurns: ChatTurn[],
+      contextOverride?: ReturnType<typeof hydrateLocalContext>
+    ) => {
+      const cleanPrompt = promptText.trim();
+      if (!cleanPrompt) return;
+
+      const userTurn: ChatTurn = {
+        id: `u-${Date.now()}`,
+        role: "user",
+        text: cleanPrompt,
+      };
+
+      const nextHistoryWithUser = [...priorTurns, userTurn];
+      setMessages(nextHistoryWithUser);
+      setIsThinking(true);
+      scrollToLatestMessage();
+
+      try {
+        const res = await fetch("/api/taka-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: cleanPrompt,
+            history: priorTurns.map((t) => ({ role: t.role, text: t.text })),
+            context: buildApiContextPayload(contextOverride),
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Respon server tidak berhasil.");
+        }
+
+        const data = (await res.json()) as TakaChatApiResponse;
+        const aiTurn: ChatTurn = {
+          id: `a-${Date.now() + 1}`,
+          role: "assistant",
+          text:
+            data?.reply ||
+            "Siap! Yuk kita atur strategi makan dan pemulihan tubuhmu hari ini.",
+        };
+
+        const updatedMessages = [...nextHistoryWithUser, aiTurn];
+        const safeMenus = Array.isArray(data?.menus) ? data.menus : [];
+        const showCards = Boolean(data?.should_show_menus && safeMenus.length > 0);
+        const resolvedSource = data?.source ?? "gemini_2_5_flash";
+        const resolvedNotice = data?.notice ?? null;
+
+        setMessages(updatedMessages);
+        setMenus(safeMenus);
+        setShouldShowMenus(showCards);
+        setAiSource(resolvedSource);
+        setFallbackNotice(resolvedNotice);
+        persistChatSession(
+          updatedMessages,
+          safeMenus,
+          showCards,
+          resolvedSource,
+          resolvedNotice
+        );
+      } catch {
+        const fallbackTurn: ChatTurn = {
+          id: `a-${Date.now() + 1}`,
+          role: "assistant",
+          text: `Maaf ${displayName}, koneksi ke server sedang agak padat. Tapi tenang, sisa targetmu hari ini tetap tersimpan aman — coba kirim ulang pertanyaanmu sebentar lagi ya!`,
+        };
+        const updatedMessages = [...nextHistoryWithUser, fallbackTurn];
+        setMessages(updatedMessages);
+        setAiSource("fallback_error");
+        setFallbackNotice(
+          "Jaringan sempat terputus — silakan kirim pesan kembali."
+        );
+      } finally {
+        setIsThinking(false);
+        scrollToLatestMessage();
+      }
+    },
+    [
+      buildApiContextPayload,
+      displayName,
+      persistChatSession,
+      scrollToLatestMessage,
+    ]
+  );
+
+  // Inisialisasi konteks real-time & sesi chat awal (1x per userId)
+  React.useEffect(() => {
+    if (!userId || initializedForUserRef.current === userId) return;
+    initializedForUserRef.current = userId;
+
+    const localCtx = hydrateLocalContext();
+
+    // Sinkronkan data terbaru dari Supabase di latar belakang tanpa memblokir UI
+    const headers = getAuthHeaders();
+    Promise.all([
+      fetch("/api/profile", { headers }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/targets", { headers }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/meals", { headers }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(
+        ([profRes, targRes, mealsRes]: [
+          { profile?: UserProfileRow; source?: string } | null,
+          { target?: UserTargetRow; source?: string } | null,
+          { meals?: MealLogWithItems[]; source?: string } | null,
+        ]) => {
+          if (profRes?.profile && profRes.source === "supabase") {
+            setProfile((prev) => ({
+              ...(prev ?? buildDefaultUserProfile(userId)),
+              ...profRes.profile,
+            }));
+          }
+          if (targRes?.target && targRes.source === "supabase") {
+            setTarget({
+              daily_kcal: Number(targRes.target.daily_kcal) || 2200,
+              daily_protein_g: Number(targRes.target.daily_protein_g) || 135,
+              daily_carbs_g: Number(targRes.target.daily_carbs_g) || 220,
+              daily_fat_g: Number(targRes.target.daily_fat_g) || 60,
+            });
+          }
+          if (mealsRes?.meals && mealsRes.source === "supabase") {
+            const snap = computeMealsSnapshot(mealsRes.meals);
+            setConsumed(snap.consumed);
+            setTodayMealSummaries(snap.summaries);
+          }
+        }
+      )
+      .catch(() => undefined);
+
+    // Pulihkan riwayat chat sesi ini bila sudah ada agar percakapan berlanjut mulus
+    if (chatSessionStorageKey) {
+      try {
+        const cachedChat = sessionStorage.getItem(chatSessionStorageKey);
+        if (cachedChat) {
+          const parsed = JSON.parse(cachedChat) as {
+            messages?: ChatTurn[];
+            menus?: TakaRecommendedPackage[];
+            shouldShowMenus?: boolean;
+            aiSource?: "gemini_2_5_flash" | "fallback_no_key" | "fallback_error";
+            fallbackNotice?: string | null;
+          };
+          if (Array.isArray(parsed?.messages) && parsed.messages.length > 0) {
+            setMessages(parsed.messages);
+            setMenus(Array.isArray(parsed.menus) ? parsed.menus : []);
+            setShouldShowMenus(Boolean(parsed.shouldShowMenus));
+            if (parsed.aiSource) setAiSource(parsed.aiSource);
+            setFallbackNotice(parsed.fallbackNotice ?? null);
+            return;
+          }
+        }
+      } catch {
+        // Abaikan error storage
+      }
+    }
+
+    // Jika sesi baru, mulai sapaan konsultasi kontekstual sesuai sisa kalori & protein user
     const remKcal = Math.max(
       0,
-      Math.round(resolvedTargetKcal - resolvedConsumedKcal)
+      Math.round(
+        (localCtx?.target.daily_kcal ?? 2200) -
+          (localCtx?.consumed.kcal ?? 0)
+      )
     );
     const remProt = Math.max(
       0,
-      roundToOneDecimal(resolvedTargetProt - resolvedConsumedProt)
+      roundToOneDecimal(
+        (localCtx?.target.daily_protein_g ?? 135) -
+          (localCtx?.consumed.protein_g ?? 0)
+      )
     );
 
-    setMessages([
-      {
-        id: "initial-user",
-        role: "user",
-        text: `Sisa ruang hari ini ${remKcal.toLocaleString("id-ID")} kkal & kurang ${remProt}g protein. Enaknya makan apa di warteg dekat kos?`,
-      },
-      {
-        id: "initial-ai",
-        role: "assistant",
-        text: `Tenang ${user?.name ?? "Sobat"}! Ini analisis sisa makromu & kombinasi lauk warteg paling pas tanpa minyak berlebih:`,
-      },
-    ]);
+    const starterPrompt = `Sisa ruang kaloriku hari ini ${remKcal.toLocaleString("id-ID")} kkal dan masih butuh ${remProt}g protein. Enaknya makan apa ya untuk ${getLocalTimeGreetingLabel().toLowerCase()}?`;
+    void sendMessageToTaka(starterPrompt, [], localCtx);
+  }, [
+    userId,
+    chatSessionStorageKey,
+    getAuthHeaders,
+    hydrateLocalContext,
+    computeMealsSnapshot,
+    sendMessageToTaka,
+  ]);
 
-    let active = true;
-    setLoadingAdvice(true);
-
-    fetch("/api/coach-advice", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        goal: GOAL_BADGE_MAP[resolvedGoal]?.apiGoal ?? "Rekomposisi",
-        consumedKcal: Math.round(resolvedConsumedKcal),
-        targetKcal: resolvedTargetKcal,
-        consumedProteinG: roundToOneDecimal(resolvedConsumedProt),
-        targetProteinG: resolvedTargetProt,
-        hiddenKcal: Math.round(resolvedHiddenKcal),
-        mealCount: resolvedMealCount,
-        timeOfDay: "Malam ini",
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: CoachAdviceResponse | null) => {
-        if (!active || !data?.coach_message) return;
-        if (Array.isArray(data.menus) && data.menus.length > 0) {
-          setAdvice(data);
-        }
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === "initial-ai" ? { ...m, text: data.coach_message } : m
-          )
-        );
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setLoadingAdvice(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [userId, user?.name, mealsCacheKey, targetCacheKey, profileCacheKey]);
-
-  const buildDeterministicReply = React.useCallback(
-    (prompt: string): string => {
-      const lower = prompt.toLowerCase();
-      const remKcal = Math.max(
-        0,
-        (Number(target?.daily_kcal) || 2200) - (Number(consumed?.kcal) || 0)
-      );
-      const remProt = Math.max(
-        0,
-        roundToOneDecimal(
-          (Number(target?.daily_protein_g) || 135) -
-            (Number(consumed?.protein_g) || 0)
-        )
-      );
-
-      if (lower.includes("minyak") || lower.includes("goreng")) {
-        return `Hari ini total estimasi kalori minyak/bumbu tersembunyi di catatanmu ${Number(consumed?.hidden_kcal) || 0} kkal. Tips hemat kalori: ganti lauk goreng tepung (+135 kkal/100g) ke bakar/panggang (+18 kkal/100g) atau kukus/rebus (+0 kkal)!`;
-      }
-      if (lower.includes("sarapan")) {
-        return `Untuk sarapan besok (target ${GOAL_BADGE_MAP[goalType]?.apiGoal ?? "Rekomposisi"}), paket ideal dari TKPI: 2 Butir Telur Rebus (171 kkal, 13.9g P) + 1 Centong Nasi Putih (130 kkal) + 1 Potong Tempe Panggang (105 kkal, 10.4g P) = 406 kkal & 26.7g protein!`;
-      }
-      return `Berdasarkan target harianmu (${(Number(target?.daily_kcal) || 2200).toLocaleString("id-ID")} kkal & ${Number(target?.daily_protein_g) || 135}g protein), kamu masih punya ruang ${remKcal.toLocaleString("id-ID")} kkal dan butuh ${remProt}g protein. Paket rekomendasi #1 di bawah langsung dihitung deterministik dari tabel TKPI tanpa mengarang angka!`;
-    },
-    [target, consumed, goalType]
-  );
-
-  const handleSendMessage = async (customPrompt?: string) => {
-    const text = (customPrompt ?? inputText).trim();
-    if (!text || sendingChat) return;
-
-    const now = Date.now();
-    const aiTurnId = `a-${now + 1}`;
-    const userTurn: ChatTurn = {
-      id: `u-${now}`,
-      role: "user",
-      text,
-    };
-    const fallbackReply = buildDeterministicReply(text);
-    const aiTurn: ChatTurn = {
-      id: aiTurnId,
-      role: "assistant",
-      text: fallbackReply,
-      pending: true,
-    };
-
-    setMessages((prev) => [...prev.slice(-6), userTurn, aiTurn]);
-    if (!customPrompt) setInputText("");
-    setSendingChat(true);
-
-    window.requestAnimationFrame(() => {
-      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-
-    try {
-      const res = await fetch("/api/coach-advice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          goal: GOAL_BADGE_MAP[goalType]?.apiGoal ?? "Rekomposisi",
-          consumedKcal: Math.max(0, Math.round(Number(consumed?.kcal) || 0)),
-          targetKcal: Math.max(800, Number(target?.daily_kcal) || 2200),
-          consumedProteinG: Math.max(0, roundToOneDecimal(Number(consumed?.protein_g) || 0)),
-          targetProteinG: Math.max(30, Number(target?.daily_protein_g) || 135),
-          hiddenKcal: Math.max(0, Math.round(Number(consumed?.hidden_kcal) || 0)),
-          mealCount: Math.max(0, Number(consumed?.meal_count) || 0),
-          timeOfDay: "Hari ini",
-          userQuestion: text,
-        }),
-      });
-
-      if (res.ok) {
-        const data = (await res.json()) as CoachAdviceResponse;
-        if (Array.isArray(data?.menus) && data.menus.length > 0) {
-          setAdvice(data);
-        }
-        const replyText = data?.coach_message || fallbackReply;
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === aiTurnId ? { ...m, text: replyText, pending: false } : m
-          )
-        );
-      } else {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === aiTurnId ? { ...m, pending: false } : m))
-        );
-      }
-    } catch {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === aiTurnId ? { ...m, pending: false } : m))
-      );
-    } finally {
-      setSendingChat(false);
-    }
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = inputText.trim();
+    if (!text || isThinking) return;
+    setInputText("");
+    void sendMessageToTaka(text, messages);
   };
 
-  const handleLogRecommendedPackage = async (menu: {
-    title: string;
-    kcal: number;
-    protein_g: number;
-  }) => {
-    if (loggingMenuTitle) return;
-    const safeTitle = menu?.title ?? "Paket Rekomendasi TAKA";
-    const safeKcal = Math.max(0, Math.round(Number(menu?.kcal) || 0));
-    const safeProt = Math.max(0, roundToOneDecimal(Number(menu?.protein_g) || 0));
+  const handleQuickPromptClick = (promptText: string) => {
+    if (isThinking) return;
+    void sendMessageToTaka(promptText, messages);
+  };
 
-    setLoggingMenuTitle(safeTitle);
+  const handleResetConversation = () => {
+    if (isThinking) return;
+    if (chatSessionStorageKey) {
+      try {
+        sessionStorage.removeItem(chatSessionStorageKey);
+      } catch {
+        // Abaikan
+      }
+    }
+    const greetingTurn: ChatTurn = {
+      id: `a-welcome-${Date.now()}`,
+      role: "assistant",
+      text: `Hai **${displayName}**! Sesi obrolan baru sudah siap. Mau diskusi soal menu makan hari ini, cara kejar sisa protein, cek jajanan, olahraga, atau pola tidur? Ceritakan aja!`,
+    };
+    setMessages([greetingTurn]);
+    setMenus([]);
+    setShouldShowMenus(false);
+    persistChatSession([greetingTurn], [], false, aiSource, fallbackNotice);
+  };
 
-    const remainingEnergy = Math.max(0, safeKcal - safeProt * 4);
-    const carbsG = roundToOneDecimal((remainingEnergy * 0.65) / 4);
-    const fatG = roundToOneDecimal((remainingEnergy * 0.35) / 9);
+  const handleLogRecommendedPackage = async (pkg: TakaRecommendedPackage) => {
+    if (loggingMenuId) return;
+    setLoggingMenuId(pkg.id);
 
     try {
       const res = await fetch("/api/meals", {
@@ -343,26 +635,14 @@ export default function TakaAiCoachPage() {
           ...getAuthHeaders(),
         },
         body: JSON.stringify({
-          meal_type: "makan_malam",
+          meal_type: pkg.meal_type || "makan_malam",
           image_url: null,
           reference_calibrated: false,
-          total_kcal: safeKcal,
-          total_protein_g: safeProt,
-          total_carbs_g: carbsG,
-          total_fat_g: fatG,
-          items: [
-            {
-              tkpi_food_id: "taka-rec-package",
-              display_name: safeTitle,
-              cooking_method: "panggang",
-              grams: 250,
-              kcal: safeKcal,
-              protein_g: safeProt,
-              carbs_g: carbsG,
-              fat_g: fatG,
-              hidden_kcal: 18,
-            },
-          ],
+          total_kcal: pkg.kcal,
+          total_protein_g: pkg.protein_g,
+          total_carbs_g: pkg.carbs_g,
+          total_fat_g: pkg.fat_g,
+          items: pkg.items,
         }),
       });
 
@@ -385,16 +665,25 @@ export default function TakaAiCoachPage() {
           // Abaikan error storage
         }
       }
+
       setConsumed((prev) => ({
         ...prev,
-        kcal: prev.kcal + safeKcal,
-        protein_g: roundToOneDecimal(prev.protein_g + safeProt),
+        kcal: prev.kcal + pkg.kcal,
+        protein_g: roundToOneDecimal(prev.protein_g + pkg.protein_g),
+        carbs_g: roundToOneDecimal(prev.carbs_g + pkg.carbs_g),
+        fat_g: roundToOneDecimal(prev.fat_g + pkg.fat_g),
+        hidden_kcal: prev.hidden_kcal + pkg.hidden_kcal,
+        meal_count: prev.meal_count + 1,
       }));
-      showToast(`Paket "${safeTitle}" tercatat ke Log Makan!`);
+      setTodayMealSummaries((prev) => [
+        ...prev,
+        `${pkg.meal_type}: ${pkg.title}`,
+      ]);
+      showToast(`Paket "${pkg.title}" tercatat ke Log Makan hari ini!`);
     } catch {
       showToast("Koneksi terganggu saat menyimpan paket menu.");
     } finally {
-      setLoggingMenuTitle(null);
+      setLoggingMenuId(null);
     }
   };
 
@@ -402,9 +691,13 @@ export default function TakaAiCoachPage() {
     return <BentoInlineLoader message="Menyiapkan TAKA AI Coach..." />;
   }
 
-  const menus = Array.isArray(advice?.menus) ? advice.menus : [];
-  const primaryRec = menus[0];
-  const budgetRec = menus[1] ?? menus[0];
+  const remainingKcal = Math.max(0, Math.round(target.daily_kcal - consumed.kcal));
+  const remainingProt = Math.max(
+    0,
+    roundToOneDecimal(target.daily_protein_g - consumed.protein_g)
+  );
+  const primaryRec = shouldShowMenus ? menus[0] : undefined;
+  const secondaryRec = shouldShowMenus ? menus[1] : undefined;
   const lastAssistantId =
     [...messages].reverse().find((m) => m.role === "assistant")?.id ?? "";
 
@@ -423,14 +716,15 @@ export default function TakaAiCoachPage() {
       )}
 
       {/* ====================================================================
-          1. HEADER TAKA AI COACH + AVATAR ROBOT 3D + BADGE GOAL
+          1. HEADER TAKA AI COACH + AVATAR ROBOT 3D + RESET & BADGE GOAL
           ==================================================================== */}
-      <header className="flex items-center justify-between px-5 pb-3 pt-[max(1.4rem,calc(env(safe-area-inset-top)+0.65rem))]">
+      <header className="flex items-center justify-between px-5 pb-2.5 pt-[max(1.35rem,calc(env(safe-area-inset-top)+0.6rem))]">
         <div className="flex items-center gap-3">
           <div className="relative flex h-[46px] w-[46px] shrink-0 items-center justify-center overflow-visible rounded-full bg-[#EFE9FF] dark:bg-[#231F38]">
             <img
               src="/assets/3d/robot-ai.png"
               alt="Maskot TAKA AI"
+              decoding="async"
               className="bento-3d-shadow pointer-events-none absolute -top-2.5 h-[60px] w-[47px] select-none object-contain"
             />
           </div>
@@ -439,186 +733,256 @@ export default function TakaAiCoachPage() {
             <h1 className="text-[18px] font-extrabold tracking-[-0.03em] text-ink">
               TAKA AI Coach
             </h1>
-            <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#0F766E] dark:text-bento-mint">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#0F766E] dark:text-bento-mint">
               <span className="h-2 w-2 rounded-full bg-bento-mint" />
-              <span>Online • TKPI Deterministic</span>
+              <span>
+                {aiSource === "gemini_2_5_flash"
+                  ? "Gemini 2.5 Flash • Kontekstual"
+                  : "Mode Terkalibrasi TKPI"}
+              </span>
             </p>
           </div>
         </div>
 
-        <span className="rounded-full bg-bento-lavender px-3 py-1 text-[11.5px] font-extrabold text-[#111111]">
-          {GOAL_BADGE_MAP[goalType]?.badge ?? "Recomp"}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleResetConversation}
+            title="Mulai topik percakapan baru"
+            aria-label="Reset percakapan TAKA AI"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface text-ink-secondary transition-transform hover:scale-105 hover:text-ink active:scale-95"
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.1} />
+          </button>
+
+          <span className="rounded-full bg-bento-lavender px-3 py-1 text-[11.5px] font-extrabold text-[#111111]">
+            {GOAL_BADGE_MAP[goalKey].badge}
+          </span>
+        </div>
       </header>
 
-      <main className="space-y-3.5 px-5 pt-2">
+      {/* Live Context Strip (Sisa Kalori, Sisa Protein & Air Hari Ini) */}
+      <div className="px-5 pb-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface px-3.5 py-2 text-[11px] font-bold tabular-nums text-ink-secondary">
+          <span className="inline-flex items-center gap-1 text-ink">
+            <Sparkles className="h-3 w-3 text-bento-pink" strokeWidth={2.3} />
+            <span>Sisa: {remainingKcal.toLocaleString("id-ID")} kkal</span>
+          </span>
+          <span>Kurang {remainingProt}g P</span>
+          <span>Air {(hydration.ml / 1000).toFixed(1)}L</span>
+        </div>
+
+        {fallbackNotice && (
+          <p className="mt-1.5 rounded-2xl bg-bento-yellow/25 px-3 py-1.5 text-[10.5px] font-semibold text-ink dark:bg-bento-yellow/15 dark:text-bento-yellow">
+            {fallbackNotice}
+          </p>
+        )}
+      </div>
+
+      <main className="flex flex-1 flex-col justify-between space-y-3.5 px-5 pt-1.5">
         {/* ==================================================================
-            2. MULTI-TURN CHAT BUBBLES (User Hitam + AI Surface dgn Robot 3D)
+            2. MULTI-TURN CONVERSATION STREAM + THINKING INDICATOR
             ================================================================== */}
         <div className="space-y-3" aria-live="polite">
           {messages.map((msg) => {
             if (msg.role === "user") {
               return (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[84%] rounded-[22px] rounded-br-md bg-[#111111] px-4 py-3 text-[12.5px] font-medium leading-relaxed text-white shadow-soft dark:bg-[#1E1E2B]">
+                  <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-[#111111] px-4 py-3 text-[12.5px] font-medium leading-relaxed text-white shadow-soft dark:bg-[#221E35]">
                     {msg.text}
                   </div>
                 </div>
               );
             }
 
-            const isLatestAi = msg.id === lastAssistantId;
+            const showMascotOnThisBubble =
+              !isThinking && msg.id === lastAssistantId;
+
             return (
               <div
                 key={msg.id}
                 className={[
-                  "relative overflow-visible rounded-[22px] rounded-tl-md border border-hairline bg-surface py-3.5 pl-4 text-[12.5px] font-medium leading-relaxed text-ink shadow-soft",
-                  isLatestAi ? "pr-[74px]" : "pr-4",
+                  "relative overflow-visible rounded-[22px] rounded-tl-md border border-hairline bg-surface py-3.5 pl-4 text-[12.5px] font-medium text-ink shadow-soft",
+                  showMascotOnThisBubble ? "pr-[72px]" : "pr-4",
                 ].join(" ")}
               >
-                {loadingAdvice && msg.id === "initial-ai" ? (
-                  <span className="inline-flex items-center gap-2 text-ink-secondary">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Menganalisis sisa target nutrisi TKPI...</span>
-                  </span>
-                ) : (
-                  <span>{msg.text}</span>
-                )}
+                <FormattedChatText text={msg.text} />
 
-                {msg.pending && (
-                  <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-ink-secondary">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    <span>Menyinkronkan saran TAKA...</span>
-                  </span>
-                )}
-
-                {isLatestAi && (
+                {showMascotOnThisBubble && (
                   <img
                     src="/assets/3d/robot-ai.png"
                     alt=""
                     aria-hidden="true"
-                    className="bento-3d-shadow pointer-events-none absolute -right-2 -top-3 z-20 h-[86px] w-[68px] select-none object-contain"
+                    decoding="async"
+                    className="bento-3d-shadow pointer-events-none absolute -right-2 -top-3 z-20 h-[84px] w-[66px] select-none object-contain"
                   />
                 )}
               </div>
             );
           })}
-          <div ref={chatEndRef} />
+
+          {/* Smooth Typing / Thinking Animation Bubble */}
+          {isThinking && (
+            <div className="relative overflow-visible rounded-[22px] rounded-tl-md border border-hairline bg-surface py-3.5 pl-4 pr-[72px] shadow-soft">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-bento-lavender"
+                    style={{ animationDelay: "0ms" }}
+                  />
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-bento-pink"
+                    style={{ animationDelay: "140ms" }}
+                  />
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-bento-yellow"
+                    style={{ animationDelay: "280ms" }}
+                  />
+                </span>
+                <span className="text-[12px] font-semibold text-ink-secondary">
+                  TAKA sedang meracik saran untukmu...
+                </span>
+              </div>
+
+              <img
+                src="/assets/3d/robot-ai.png"
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                className="bento-3d-shadow animate-taka-float pointer-events-none absolute -right-2 -top-3 z-20 h-[84px] w-[66px] select-none object-contain"
+              />
+            </div>
+          )}
+
+          {/* ================================================================
+              3. BENTO REKOMENDASI #1 (MINT #6EE7B7) — DETERMINISTIC TKPI
+              ================================================================ */}
+          {primaryRec && (
+            <section className="rounded-[28px] bg-bento-mint p-4 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-[1.01]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-white/75 px-3 py-1 text-[10.5px] font-extrabold text-[#111111]">
+                  Rekomendasi #1
+                </span>
+                <span className="font-mono text-[12px] font-extrabold tabular-nums text-[#111111]">
+                  +{primaryRec.protein_g}g P • {primaryRec.kcal} kkal
+                </span>
+              </div>
+
+              <h2 className="mt-2.5 text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[#111111]">
+                {primaryRec.title}
+              </h2>
+
+              <p className="mt-1 font-mono text-[11px] font-semibold text-[#111111]/75">
+                {primaryRec.portion_note}
+              </p>
+
+              <p className="mt-1.5 text-[12px] font-semibold leading-relaxed text-[#0F3D29]">
+                {primaryRec.reason}
+              </p>
+
+              <button
+                type="button"
+                disabled={loggingMenuId === primaryRec.id}
+                onClick={() => void handleLogRecommendedPackage(primaryRec)}
+                className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65"
+              >
+                {loggingMenuId === primaryRec.id ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Mencatat Paket...</span>
+                  </>
+                ) : (
+                  <span>+ Catat Paket Menu Ini</span>
+                )}
+              </button>
+            </section>
+          )}
+
+          {/* ================================================================
+              4. BENTO REKOMENDASI #2 / OPSI ALTERNATIF (WARM YELLOW #FFC145)
+              ================================================================ */}
+          {secondaryRec && (
+            <div className="rounded-[24px] bg-bento-yellow p-4 text-[#111111] shadow-soft">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[13.5px] font-extrabold tracking-[-0.01em] text-[#111111]">
+                    Alternatif: {secondaryRec.title}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] font-bold tabular-nums text-[#111111]/80">
+                    {secondaryRec.kcal} kkal • +{secondaryRec.protein_g}g
+                    Protein • {secondaryRec.portion_note}
+                  </p>
+                  <p className="mt-1 text-[11.5px] font-medium text-[#111111]/85">
+                    {secondaryRec.reason}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={loggingMenuId === secondaryRec.id}
+                onClick={() => void handleLogRecommendedPackage(secondaryRec)}
+                className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#111111] text-[11.5px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65"
+              >
+                {loggingMenuId === secondaryRec.id ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Mencatat...</span>
+                  </>
+                ) : (
+                  <span>+ Catat Paket Menu Ini</span>
+                )}
+              </button>
+            </div>
+          )}
+
+          <div ref={chatBottomRef} />
         </div>
 
         {/* ==================================================================
-            3. BENTO REKOMENDASI #1 (MINT #6EE7B7) + CTA CATAT PAKET MENU
+            5. STICKY BOTTOM COMPOSER: QUICK PROMPT CHIPS + PILL CHAT INPUT
             ================================================================== */}
-        {primaryRec && (
-          <section className="rounded-[28px] bg-bento-mint p-4 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-[1.01]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-white/70 px-3 py-1 text-[10.5px] font-extrabold text-[#111111]">
-                Rekomendasi #1
-              </span>
-              <span className="text-[12px] font-extrabold tabular-nums text-[#111111]">
-                +{primaryRec?.protein_g ?? 0}g P • {primaryRec?.kcal ?? 0} kkal
-              </span>
-            </div>
+        <div className="space-y-2.5 pt-2">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+            {QUICK_PROMPT_CHIPS.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                disabled={isThinking}
+                onClick={() => handleQuickPromptClick(chip.prompt)}
+                className={`shrink-0 rounded-full ${chip.bgClass} px-3.5 py-1.5 text-[11.5px] font-extrabold text-[#111111] shadow-xs transition-transform hover:scale-105 active:scale-95 disabled:opacity-55`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
 
-            <h2 className="mt-2.5 text-[15.5px] font-extrabold leading-snug tracking-[-0.02em] text-[#111111]">
-              {primaryRec?.title}
-            </h2>
-
-            <p className="mt-1.5 text-[12px] font-semibold leading-relaxed text-[#0F3D29]">
-              {primaryRec?.reason}
-            </p>
-
+          <form
+            onSubmit={handleFormSubmit}
+            className="flex h-[52px] items-center gap-2 rounded-full border border-hairline bg-surface pl-4 pr-1.5 shadow-soft focus-within:border-bento-lavender"
+          >
+            <input
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Diskusi menu, protein, jajanan, olahraga, atau tidur..."
+              aria-label="Ketik pesan konsultasi ke TAKA AI"
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink placeholder:text-ink-secondary focus:outline-none"
+            />
             <button
-              type="button"
-              disabled={loggingMenuTitle === primaryRec?.title}
-              onClick={() => void handleLogRecommendedPackage(primaryRec)}
-              className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65"
+              type="submit"
+              disabled={isThinking || !inputText.trim()}
+              aria-label="Kirim pesan ke TAKA AI"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-45 dark:bg-white dark:text-[#111111]"
             >
-              {loggingMenuTitle === primaryRec?.title ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Mencatat Paket...</span>
-                </>
+              {isThinking ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <span>+ Catat Paket Menu Ini</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
               )}
             </button>
-          </section>
-        )}
-
-        {/* ==================================================================
-            4. BENTO OPSI HEMAT (WARM YELLOW #FFC145)
-            ================================================================== */}
-        {budgetRec && (
-          <button
-            type="button"
-            disabled={loggingMenuTitle === budgetRec?.title}
-            onClick={() => void handleLogRecommendedPackage(budgetRec)}
-            className="block w-full rounded-[22px] bg-bento-yellow px-4 py-3.5 text-left text-[#111111] shadow-soft transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99]"
-          >
-            <p className="text-[13px] font-extrabold tracking-[-0.01em] text-[#111111]">
-              Opsi Hemat: {budgetRec?.title}
-            </p>
-            <p className="mt-0.5 text-[11.5px] font-semibold tabular-nums text-[#111111]/80">
-              {budgetRec?.kcal ?? 0} kkal • +{budgetRec?.protein_g ?? 0}g
-              Protein • Rendah Lemak
-            </p>
-          </button>
-        )}
-
-        {/* ==================================================================
-            5. QUICK PROMPT CHIPS (SOFT PINK & SKY BLUE)
-            ================================================================== */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-0.5">
-          <button
-            type="button"
-            onClick={() => void handleSendMessage("Cek kalori minyak hari ini")}
-            className="shrink-0 rounded-full bg-bento-pink px-3.5 py-1.5 text-[11.5px] font-bold text-[#111111] transition-transform hover:scale-105 active:scale-95"
-          >
-            Cek kalori minyak
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              void handleSendMessage("Ide sarapan besok tinggi protein")
-            }
-            className="shrink-0 rounded-full bg-bento-blue px-3.5 py-1.5 text-[11.5px] font-bold text-[#111111] transition-transform hover:scale-105 active:scale-95"
-          >
-            Ide sarapan besok
-          </button>
+          </form>
         </div>
-
-        {/* ==================================================================
-            6. PILL CHAT INPUT BAR + TOMBOL KIRIM BULAT HITAM
-            ================================================================== */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSendMessage();
-          }}
-          className="flex h-[50px] items-center gap-2 rounded-full border border-hairline bg-surface pl-4 pr-1.5 shadow-soft"
-        >
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Tanya TAKA soal nutrisi makananmu..."
-            aria-label="Ketik pertanyaan nutrisi ke TAKA AI"
-            className="min-w-0 flex-1 bg-transparent text-[12.5px] font-medium text-ink placeholder:text-ink-secondary focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={sendingChat}
-            aria-label="Kirim pesan ke TAKA AI"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 dark:bg-white dark:text-[#111111]"
-          >
-            {sendingChat ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
-            )}
-          </button>
-        </form>
       </main>
     </div>
   );
