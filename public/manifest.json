@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "TAKAR — Asisten Takaran Nutrisi Harian",
+  "name": "TAKAR",
   "short_name": "TAKAR",
   "description": "Asisten takaran protein dan kalori makanan lokal Indonesia berbasis tabel TKPI.",
   "start_url": "/",
@@ -14,16 +14,16 @@
   "categories": ["health", "fitness", "food"],
   "icons": [
     {
-      "src": "/assets/takar-logo.png",
-      "sizes": "512x512",
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/takar-logo.png",
+      "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
