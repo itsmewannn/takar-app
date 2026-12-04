@@ -28,7 +28,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   const { error } = await supabase
-    .from("meal_logs")
+    .from("food_logs")
     .delete()
     .eq("id", id)
     .eq("user_id", userId);
@@ -75,11 +75,11 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const { data, error } = await supabase
-      .from("meal_logs")
+      .from("food_logs")
       .update(parsed.data)
       .eq("id", id)
       .eq("user_id", userId)
-      .select("*, meal_items(*)")
+      .select("*")
       .single();
 
     if (error || !data) {

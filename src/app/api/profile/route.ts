@@ -28,6 +28,7 @@ const SaveBodyProfileSchema = z.object({
   custom_target_protein_g: z.number().int().min(30).max(500).optional(),
   custom_target_carbs_g: z.number().int().min(0).max(1000).optional(),
   custom_target_fat_g: z.number().int().min(10).max(400).optional(),
+  hydration_goal_ml: z.number().int().min(500).max(15000).optional(),
 });
 
 const PatchStreakProfileSchema = z.object({
@@ -58,9 +59,11 @@ function normalizeProfileRow(
     user_id: userId,
     display_name: row.display_name
       ? String(row.display_name)
-      : typeof meta?.full_name === "string"
-        ? meta.full_name
-        : null,
+      : row.full_name
+        ? String(row.full_name)
+        : typeof meta?.full_name === "string"
+          ? meta.full_name
+          : null,
     username: row.username
       ? String(row.username)
       : typeof meta?.username === "string"
@@ -92,9 +95,9 @@ function normalizeProfileRow(
     bmi: Number(row.bmi ?? 23.5),
     tdee_kcal: Number(row.tdee_kcal ?? 2200),
     target_kcal: Number(row.target_kcal ?? 2200),
-    target_protein_g: Number(row.target_protein_g ?? 136),
-    target_carbs_g: Number(row.target_carbs_g ?? 235),
-    target_fat_g: Number(row.target_fat_g ?? 65),
+    target_protein_g: Number(row.target_protein_g ?? 135),
+    target_carbs_g: Number(row.target_carbs_g ?? 220),
+    target_fat_g: Number(row.target_fat_g ?? 60),
     current_streak: Number(row.current_streak ?? 0),
     longest_streak: Number(row.longest_streak ?? 0),
     last_logged_date: row.last_logged_date
@@ -125,11 +128,7 @@ export async function GET(request: Request) {
   }
 
   const [{ data, error }, userRes] = await Promise.all([
-    supabase
-      .from("user_profiles")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle(),
+    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.auth.getUser().catch(() => ({ data: { user: null } })),
   ]);
 
@@ -167,19 +166,17 @@ export async function GET(request: Request) {
     });
   }
 
+  const rowObj = data as Record<string, unknown>;
   return NextResponse.json({
-    profile: normalizeProfileRow(
-      userId,
-      data as Record<string, unknown>,
-      userMeta
-    ),
+    profile: normalizeProfileRow(userId, rowObj, userMeta),
+    role: rowObj.role === "admin" ? "admin" : "user",
     source: "supabase",
   });
 }
 
 /**
- * PUT /api/profile — Simpan profil tubuh & custom profil lengkap ke Supabase
- * (user_profiles + user_targets), baik dari 3D Bio-Scanner maupun form Custom Profil.
+ * PUT /api/profile — Simpan profil tubuh & custom profil lengkap ke public.profiles
+ * (tanpa menyentuh kolom role agar mematuhi RLS & trigger proteksi role).
  */
 export async function PUT(request: Request) {
   const auth = await getAuthenticatedRequestContext(request);
@@ -190,7 +187,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const { supabase, userId } = auth;
+  const { supabase, userId, email } = auth;
 
   try {
     const body: unknown = await request.json();
@@ -222,8 +219,19 @@ export async function PUT(request: Request) {
       daily_fat_g: input.custom_target_fat_g ?? calc.targetFatG,
     };
 
-    const coreProfilePatch: Partial<UserProfileRow> = {
+    const profileRowPayload: Record<string, unknown> = {
+      id: userId,
+      ...(email ? { email } : {}),
+      full_name: input.display_name ?? null,
       display_name: input.display_name ?? null,
+      ...(input.username !== undefined ? { username: input.username } : {}),
+      ...(input.bio !== undefined ? { bio: input.bio } : {}),
+      ...(input.avatar_url !== undefined
+        ? { avatar_url: input.avatar_url }
+        : {}),
+      ...(input.avatar_preset !== undefined
+        ? { avatar_preset: input.avatar_preset }
+        : {}),
       gender: input.gender,
       age: input.age,
       weight_kg: input.weight_kg,
@@ -236,27 +244,18 @@ export async function PUT(request: Request) {
       target_protein_g: targetPayload.daily_protein_g,
       target_carbs_g: targetPayload.daily_carbs_g,
       target_fat_g: targetPayload.daily_fat_g,
+      ...(input.hydration_goal_ml !== undefined
+        ? { hydration_goal_ml: input.hydration_goal_ml }
+        : {}),
       onboarding_completed: true,
-    };
-
-    const extendedMetaPatch: Partial<UserProfileRow> = {
-      ...(input.username !== undefined ? { username: input.username } : {}),
-      ...(input.bio !== undefined ? { bio: input.bio } : {}),
-      ...(input.avatar_url !== undefined
-        ? { avatar_url: input.avatar_url }
-        : {}),
-      ...(input.avatar_preset !== undefined
-        ? { avatar_preset: input.avatar_preset }
-        : {}),
-    };
-
-    const fullProfilePatch: Partial<UserProfileRow> = {
-      ...coreProfilePatch,
-      ...extendedMetaPatch,
+      updated_at: new Date().toISOString(),
     };
 
     if (!supabase) {
-      const updatedProfile = upsertFallbackUserProfile(userId, fullProfilePatch);
+      const updatedProfile = upsertFallbackUserProfile(
+        userId,
+        profileRowPayload as Partial<UserProfileRow>
+      );
       updateFallbackUserTarget(userId, targetPayload);
       return NextResponse.json({
         profile: updatedProfile,
@@ -275,39 +274,17 @@ export async function PUT(request: Request) {
       { onConflict: "id" }
     );
 
-    // Upsert ke user_profiles (fallback otomatis ke kolom inti bila skema cloud belum di-migrate)
-    let { data, error } = await supabase
-      .from("user_profiles")
-      .upsert(
-        {
-          user_id: userId,
-          ...fullProfilePatch,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" }
-      )
+    const { data, error } = await supabase
+      .from("profiles")
+      .upsert(profileRowPayload, { onConflict: "id" })
       .select("*")
       .single();
 
-    if (error) {
-      const retryCore = await supabase
-        .from("user_profiles")
-        .upsert(
-          {
-            user_id: userId,
-            ...coreProfilePatch,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        )
-        .select("*")
-        .single();
-      data = retryCore.data;
-      error = retryCore.error;
-    }
-
     if (error || !data) {
-      const fallbackProfile = upsertFallbackUserProfile(userId, fullProfilePatch);
+      const fallbackProfile = upsertFallbackUserProfile(
+        userId,
+        profileRowPayload as Partial<UserProfileRow>
+      );
       updateFallbackUserTarget(userId, targetPayload);
       return NextResponse.json({
         profile: fallbackProfile,
@@ -316,16 +293,8 @@ export async function PUT(request: Request) {
       });
     }
 
-    const normalized = normalizeProfileRow(
-      userId,
-      {
-        ...(data as Record<string, unknown>),
-        ...extendedMetaPatch,
-      }
-    );
-
     return NextResponse.json({
-      profile: normalized,
+      profile: normalizeProfileRow(userId, data as Record<string, unknown>),
       target: targetPayload,
       source: "supabase",
     });
@@ -338,7 +307,7 @@ export async function PUT(request: Request) {
 }
 
 /**
- * PATCH /api/profile — Update cepat data streak harian & atribut ringan.
+ * PATCH /api/profile — Update cepat data streak harian & atribut ringan di public.profiles.
  */
 export async function PATCH(request: Request) {
   const auth = await getAuthenticatedRequestContext(request);
@@ -349,7 +318,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const { supabase, userId } = auth;
+  const { supabase, userId, email } = auth;
 
   try {
     const body: unknown = await request.json();
@@ -368,78 +337,25 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ profile: updated, source: "local_fallback" });
     }
 
-    const { data: existing } = await supabase
-      .from("user_profiles")
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    const baseRow = existing
-      ? {}
-      : (() => {
-          const def = buildDefaultUserProfile(userId);
-          return {
-            gender: def.gender,
-            age: def.age,
-            weight_kg: def.weight_kg,
-            height_cm: def.height_cm,
-            activity_level: def.activity_level,
-            goal_program: def.goal_program,
-            bmi: def.bmi,
-            tdee_kcal: def.tdee_kcal,
-            target_kcal: def.target_kcal,
-            target_protein_g: def.target_protein_g,
-            target_carbs_g: def.target_carbs_g,
-            target_fat_g: def.target_fat_g,
-          };
-        })();
-
-    const coreOnlyPatch: Record<string, unknown> = {};
-    for (const key of [
-      "display_name",
-      "current_streak",
-      "longest_streak",
-      "last_logged_date",
-      "streak_history",
-      "last_celebrated_month",
-      "onboarding_completed",
-    ] as const) {
-      if (patchData[key] !== undefined) {
-        coreOnlyPatch[key] = patchData[key];
-      }
-    }
-
-    let { data, error } = await supabase
-      .from("user_profiles")
+    const { data, error } = await supabase
+      .from("profiles")
       .upsert(
         {
-          user_id: userId,
-          ...baseRow,
+          id: userId,
+          ...(email ? { email } : {}),
+          ...(patchData.display_name !== undefined
+            ? {
+                full_name: patchData.display_name,
+                display_name: patchData.display_name,
+              }
+            : {}),
           ...patchData,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: "user_id" }
+        { onConflict: "id" }
       )
       .select("*")
       .single();
-
-    if (error) {
-      const retry = await supabase
-        .from("user_profiles")
-        .upsert(
-          {
-            user_id: userId,
-            ...baseRow,
-            ...coreOnlyPatch,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        )
-        .select("*")
-        .single();
-      data = retry.data;
-      error = retry.error;
-    }
 
     if (error || !data) {
       const fallbackUpdated = upsertFallbackUserProfile(userId, patchData);
@@ -450,10 +366,7 @@ export async function PATCH(request: Request) {
     }
 
     return NextResponse.json({
-      profile: normalizeProfileRow(userId, {
-        ...(data as Record<string, unknown>),
-        ...patchData,
-      }),
+      profile: normalizeProfileRow(userId, data as Record<string, unknown>),
       source: "supabase",
     });
   } catch {

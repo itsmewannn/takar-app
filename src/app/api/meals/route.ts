@@ -5,6 +5,41 @@ import {
   listFallbackMealsForDate,
 } from "@/lib/mock-fallback";
 import { getAuthenticatedRequestContext } from "@/lib/supabase/server";
+import type { MealItemRow, MealLogWithItems } from "@/types/database.types";
+
+function mapFoodLogRowToMealLog(row: Record<string, unknown>): MealLogWithItems {
+  const mealLogId = String(row.id);
+  const rawItems = Array.isArray(row.items) ? row.items : [];
+  const meal_items: MealItemRow[] = rawItems.map(
+    (it: Record<string, unknown>, idx: number) => ({
+      id: typeof it?.id === "string" ? it.id : `${mealLogId}-item-${idx}`,
+      meal_log_id: mealLogId,
+      tkpi_food_id: String(it?.tkpi_food_id ?? "custom-item"),
+      display_name: String(it?.display_name ?? "Makanan"),
+      cooking_method: (it?.cooking_method as MealItemRow["cooking_method"]) ?? "kukus_rebus",
+      grams: Number(it?.grams ?? 100),
+      kcal: Math.round(Number(it?.kcal ?? 0)),
+      protein_g: Number(it?.protein_g ?? 0),
+      carbs_g: Number(it?.carbs_g ?? 0),
+      fat_g: Number(it?.fat_g ?? 0),
+      hidden_kcal: Math.round(Number(it?.hidden_kcal ?? 0)),
+    })
+  );
+
+  return {
+    id: mealLogId,
+    user_id: typeof row.user_id === "string" ? row.user_id : undefined,
+    logged_at: String(row.logged_at ?? new Date().toISOString()),
+    meal_type: (row.meal_type as MealLogWithItems["meal_type"]) ?? "makan_siang",
+    image_url: typeof row.image_url === "string" ? row.image_url : null,
+    total_kcal: Math.round(Number(row.total_kcal ?? 0)),
+    total_protein_g: Number(row.total_protein_g ?? 0),
+    total_carbs_g: Number(row.total_carbs_g ?? 0),
+    total_fat_g: Number(row.total_fat_g ?? 0),
+    reference_calibrated: Boolean(row.reference_calibrated),
+    meal_items,
+  };
+}
 
 export async function GET(request: Request) {
   const auth = await getAuthenticatedRequestContext(request);
@@ -27,8 +62,8 @@ export async function GET(request: Request) {
   }
 
   let query = supabase
-    .from("meal_logs")
-    .select("*, meal_items(*)")
+    .from("food_logs")
+    .select("*")
     .eq("user_id", userId)
     .order("logged_at", { ascending: false });
 
@@ -46,8 +81,12 @@ export async function GET(request: Request) {
     });
   }
 
+  const meals = data.map((row) =>
+    mapFoodLogRowToMealLog(row as Record<string, unknown>)
+  );
+
   return NextResponse.json({
-    meals: data,
+    meals,
     source: "supabase",
   });
 }
@@ -87,8 +126,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: mealRow, error: mealError } = await supabase
-      .from("meal_logs")
+    const totalHiddenKcal = payload.items.reduce(
+      (sum, it) => sum + Math.round(Number(it.hidden_kcal || 0)),
+      0
+    );
+
+    const { data: foodLogRow, error: foodLogError } = await supabase
+      .from("food_logs")
       .insert({
         user_id: userId,
         meal_type: payload.meal_type,
@@ -97,12 +141,14 @@ export async function POST(request: Request) {
         total_protein_g: payload.total_protein_g,
         total_carbs_g: payload.total_carbs_g,
         total_fat_g: payload.total_fat_g,
+        hidden_kcal: totalHiddenKcal,
         reference_calibrated: payload.reference_calibrated,
+        items: payload.items,
       })
       .select("*")
       .single();
 
-    if (mealError || !mealRow) {
+    if (foodLogError || !foodLogRow) {
       const fallbackCreated = createFallbackMeal(userId, payload);
       return NextResponse.json(
         { meal: fallbackCreated, source: "local_fallback" },
@@ -110,30 +156,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const itemsToInsert = payload.items.map((item) => ({
-      meal_log_id: mealRow.id,
-      tkpi_food_id: item.tkpi_food_id,
-      display_name: item.display_name,
-      cooking_method: item.cooking_method,
-      grams: item.grams,
-      kcal: item.kcal,
-      protein_g: item.protein_g,
-      carbs_g: item.carbs_g,
-      fat_g: item.fat_g,
-      hidden_kcal: item.hidden_kcal,
-    }));
-
-    const { data: insertedItems } = await supabase
-      .from("meal_items")
-      .insert(itemsToInsert)
-      .select("*");
-
     return NextResponse.json(
       {
-        meal: {
-          ...mealRow,
-          meal_items: insertedItems ?? [],
-        },
+        meal: mapFoodLogRowToMealLog(foodLogRow as Record<string, unknown>),
         source: "supabase",
       },
       { status: 201 }

@@ -209,7 +209,7 @@ async function loadTkpiCatalog(): Promise<TkpiFood[]> {
   }
   try {
     const { data, error } = await supabase
-      .from("tkpi_foods")
+      .from("food_catalog")
       .select("*")
       .order("name", { ascending: true });
     if (error || !data || data.length === 0) {

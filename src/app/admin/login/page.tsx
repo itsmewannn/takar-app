@@ -187,9 +187,11 @@ export default function AdminLoginPage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-bento-yellow text-[15px] font-extrabold text-[#111111]">
-                  TK
-                </div>
+                <img
+                  src="/assets/takar-logo.png"
+                  alt="TAKAR"
+                  className="h-11 w-11 rounded-xl object-contain shadow-sm"
+                />
                 <span className="rounded-full bg-bento-pink px-3.5 py-1.5 text-[11px] font-extrabold tracking-wide text-[#111111]">
                   RESTRICTED ADMIN PORTAL
                 </span>

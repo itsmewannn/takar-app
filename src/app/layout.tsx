@@ -37,8 +37,8 @@ export const metadata: Metadata = {
       "Kalibrasi protein dan kalori makanan lokal Indonesia secara presisi berbasis tabel TKPI.",
   },
   icons: {
-    icon: "/icon.svg",
-    apple: "/icon.svg",
+    icon: "/assets/takar-logo.png",
+    apple: "/assets/takar-logo.png",
   },
 };
 

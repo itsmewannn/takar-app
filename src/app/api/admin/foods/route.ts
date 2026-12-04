@@ -4,7 +4,10 @@ import {
   getRuntimeTkpiCatalog,
   upsertRuntimeTkpiFood,
 } from "@/lib/admin-catalog-store";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  getAuthenticatedAdminContext,
+  getSupabaseServerClient,
+} from "@/lib/supabase/server";
 import type { TkpiFood } from "@/types/nutrition.types";
 
 const AdminFoodSchema = z.object({
@@ -30,7 +33,7 @@ export async function GET() {
   const supabase = getSupabaseServerClient();
   if (supabase) {
     const { data, error } = await supabase
-      .from("tkpi_foods")
+      .from("food_catalog")
       .select("*")
       .order("name", { ascending: true });
     if (!error && data && data.length > 0) {
@@ -79,7 +82,8 @@ export async function POST(request: Request) {
     const newFood: TkpiFood = {
       id: slugId,
       name: input.name,
-      aliases: input.aliases.length > 0 ? input.aliases : [input.name.toLowerCase()],
+      aliases:
+        input.aliases.length > 0 ? input.aliases : [input.name.toLowerCase()],
       category: input.category,
       kcal_per_100g: input.kcal_per_100g,
       protein_per_100g: input.protein_per_100g,
@@ -89,9 +93,17 @@ export async function POST(request: Request) {
       grams_per_unit: input.grams_per_unit,
     };
 
-    const supabase = getSupabaseServerClient();
-    if (supabase) {
-      await supabase.from("tkpi_foods").upsert(newFood).select("*");
+    // Jika request membawa sesi Supabase dengan role = 'admin', simpan langsung ke food_catalog & tkpi_foods
+    const adminCtx = await getAuthenticatedAdminContext(request);
+    if (adminCtx?.supabase) {
+      await Promise.all([
+        adminCtx.supabase.from("food_catalog").upsert({
+          ...newFood,
+          created_by: adminCtx.userId,
+          updated_at: new Date().toISOString(),
+        }),
+        adminCtx.supabase.from("tkpi_foods").upsert(newFood),
+      ]);
     }
 
     upsertRuntimeTkpiFood(newFood);

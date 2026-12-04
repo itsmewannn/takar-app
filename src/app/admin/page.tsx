@@ -136,6 +136,9 @@ export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [ready, setReady] = React.useState(false);
+  const [adminAccessToken, setAdminAccessToken] = React.useState<string | null>(
+    null
+  );
   const [activeNav, setActiveNav] = React.useState<AdminNavTab>("dashboard");
   const [searchQuery, setSearchQuery] = React.useState("");
 
@@ -207,7 +210,14 @@ export default function AdminDashboardPage() {
         return;
       }
 
-      const sessionObj = JSON.parse(sessionRaw) as { email?: string } | null;
+      const sessionObj = JSON.parse(sessionRaw) as {
+        email?: string;
+        name?: string;
+        accessToken?: string;
+      } | null;
+      const token = sessionObj?.accessToken ?? null;
+      setAdminAccessToken(token);
+
       const savedAdmRaw = localStorage.getItem(ADMIN_PROFILE_STORAGE_KEY);
       const mergedAdmin: AdminProfileState = savedAdmRaw
         ? {
@@ -216,6 +226,7 @@ export default function AdminDashboardPage() {
           }
         : {
             ...DEFAULT_ADMIN_PROFILE,
+            name: sessionObj?.name || DEFAULT_ADMIN_PROFILE.name,
             email: sessionObj?.email || DEFAULT_ADMIN_PROFILE.email,
           };
 
@@ -248,6 +259,48 @@ export default function AdminDashboardPage() {
         }
       })
       .catch(() => undefined);
+
+    // Jika login dengan akun Supabase role = 'admin', muat daftar riil public.profiles
+    try {
+      const sRaw = localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+      const sParsed = sRaw
+        ? (JSON.parse(sRaw) as { accessToken?: string })
+        : null;
+      if (sParsed?.accessToken) {
+        fetch("/api/admin/users", {
+          headers: { Authorization: `Bearer ${sParsed.accessToken}` },
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then(
+            (res: { profiles?: Array<Record<string, unknown>> } | null) => {
+              if (!res?.profiles || res.profiles.length === 0) return;
+              const mapped: ManagedUserRow[] = res.profiles.map((p) => ({
+                id: String(p.id),
+                name: String(
+                  p.full_name || p.display_name || p.email || "Pengguna TAKAR"
+                ),
+                email: String(p.email || "-"),
+                role: p.role === "admin" ? "Moderator" : "Member",
+                goal:
+                  p.goal_program === "cutting"
+                    ? "Cutting"
+                    : p.goal_program === "bulking"
+                      ? "Bulking"
+                      : "Rekomposisi",
+                dailyKcal: Number(p.target_kcal || 2200),
+                dailyProteinG: Number(p.target_protein_g || 135),
+                avatarPreset: String(p.avatar_preset || "pastel:lavender"),
+                streakNote: `${Number(p.current_streak || 0)}d Streak`,
+                status: p.onboarding_completed ? "Aktif" : "Onboarding",
+              }));
+              setUsers(mapped);
+            }
+          )
+          .catch(() => undefined);
+      }
+    } catch {
+      // Abaikan
+    }
   }, [router]);
 
   const persistUsers = (nextList: ManagedUserRow[]) => {
@@ -371,6 +424,32 @@ export default function AdminDashboardPage() {
       u.id === editingUser.id ? updatedRow : u
     );
     persistUsers(nextUsers);
+
+    // Sinkronkan juga ke public.profiles di Supabase bila admin login dengan token Supabase
+    if (adminAccessToken && editingUser.id.length >= 32) {
+      void fetch("/api/admin/users", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminAccessToken}`,
+        },
+        body: JSON.stringify({
+          id: editingUser.id,
+          full_name: updatedRow.name,
+          role: updatedRow.role === "Moderator" ? "admin" : "user",
+          goal_program:
+            updatedRow.goal === "Cutting"
+              ? "cutting"
+              : updatedRow.goal === "Bulking"
+                ? "bulking"
+                : "rekomposisi",
+          target_kcal: updatedRow.dailyKcal,
+          target_protein_g: updatedRow.dailyProteinG,
+          avatar_preset: updatedRow.avatarPreset,
+        }),
+      }).catch(() => undefined);
+    }
+
     setEditingUser(null);
     showToast(`Data akun "${updatedRow.name}" berhasil diperbarui!`);
   };
@@ -416,12 +495,19 @@ export default function AdminDashboardPage() {
       fat_per_100g: Math.max(0, Number(formFat) || 0),
     };
 
+    const adminHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(adminAccessToken
+        ? { Authorization: `Bearer ${adminAccessToken}` }
+        : {}),
+    };
+
     setSavingFood(true);
     try {
       if (editingFoodId) {
         const res = await fetch(`/api/admin/foods/${editingFoodId}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: adminHeaders,
           body: JSON.stringify(payload),
         });
         if (!res.ok) {
@@ -440,7 +526,7 @@ export default function AdminDashboardPage() {
       } else {
         const res = await fetch("/api/admin/foods", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: adminHeaders,
           body: JSON.stringify(payload),
         });
         if (!res.ok) {
@@ -469,6 +555,9 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch(`/api/admin/foods/${food.id}`, {
         method: "DELETE",
+        headers: adminAccessToken
+          ? { Authorization: `Bearer ${adminAccessToken}` }
+          : undefined,
       });
       if (!res.ok) {
         setFoods(prevSnapshot);

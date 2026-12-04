@@ -49,10 +49,12 @@ export function BentoInlineLoader({
       </div>
 
       {/* Brand Pill & Copy */}
-      <div className="mt-5 flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-bento-yellow text-[11px] font-extrabold text-[#111111]">
-          TK
-        </span>
+      <div className="mt-5 flex items-center gap-2.5">
+        <img
+          src="/assets/takar-logo.png"
+          alt="TAKAR"
+          className="h-8 w-8 rounded-xl object-contain shadow-sm"
+        />
         <span className="text-[20px] font-extrabold tracking-[-0.03em] text-ink">
           TAKAR
         </span>
@@ -183,9 +185,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         {/* Animated Bento Grid Loader Card */}
         <div className="relative flex flex-col items-center">
           <div className="grid grid-cols-2 gap-3 rounded-[30px] border border-[#E5E5F0] bg-[#F7F7FB] p-4 shadow-bento dark:border-[#262636] dark:bg-[#16161E]">
-            <div className="flex h-12 w-12 animate-pulse items-center justify-center rounded-2xl bg-bento-lavender text-[14px] font-extrabold text-[#111111]">
-              TK
-            </div>
+            <img
+              src="/assets/takar-logo.png"
+              alt="TAKAR"
+              className="h-12 w-12 animate-pulse rounded-2xl object-contain shadow-sm"
+            />
             <div
               className="h-12 w-12 animate-pulse rounded-2xl bg-bento-yellow"
               style={{ animationDelay: "100ms" }}

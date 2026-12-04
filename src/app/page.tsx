@@ -496,17 +496,60 @@ export default function DashboardPage() {
     if (!userId || !selectedYmd) return;
     setHydrationGoalMl(readHydrationGoalMl(userId));
     setHydrationMl(readDailyHydrationMl(userId, selectedYmd));
-  }, [userId, selectedYmd]);
+
+    let active = true;
+    fetch(`/api/hydration?date=${encodeURIComponent(selectedYmd)}`, {
+      headers: getAuthHeaders(),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (res: {
+          hydration?: { amount_ml?: number; goal_ml?: number } | null;
+          source?: string;
+        } | null) => {
+          if (!active || !res?.hydration || res.source !== "supabase") return;
+          const serverMl = Number(res.hydration.amount_ml);
+          if (Number.isFinite(serverMl) && serverMl >= 0) {
+            setHydrationMl(
+              writeDailyHydrationMl(userId, selectedYmd, serverMl)
+            );
+          }
+          const serverGoal = Number(res.hydration.goal_ml);
+          if (Number.isFinite(serverGoal) && serverGoal >= 500) {
+            setHydrationGoalMl(serverGoal);
+          }
+        }
+      )
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [userId, selectedYmd, getAuthHeaders]);
 
   const handleAddWater = (deltaMl: number) => {
     if (!userId || !selectedYmd) return;
-    setHydrationMl((prev) =>
-      writeDailyHydrationMl(
+    const currentGoal = safePositiveNumber(hydrationGoalMl, 2500);
+    setHydrationMl((prev) => {
+      const nextMl = writeDailyHydrationMl(
         userId,
         selectedYmd,
         safeNonNegativeNumber(prev, 1500) + deltaMl
-      )
-    );
+      );
+      void fetch("/api/hydration", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({
+          log_date: selectedYmd,
+          amount_ml: nextMl,
+          goal_ml: currentGoal,
+        }),
+      }).catch(() => undefined);
+      return nextMl;
+    });
     setHydrationPulse(true);
     window.setTimeout(() => setHydrationPulse(false), 260);
   };
@@ -1031,9 +1074,11 @@ export default function DashboardPage() {
 
               {/* Footer Persentase Target Protein */}
               <div className="relative z-10 mt-auto flex items-center gap-2 pt-16">
-                <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-bento-mint text-[11px] font-extrabold text-[#111111]">
-                  TK
-                </span>
+                <img
+                  src="/assets/takar-logo.png"
+                  alt="TAKAR"
+                  className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain shadow-sm"
+                />
                 <div className="min-w-0 leading-tight">
                   <span className="block text-[10px] font-semibold text-[#111111]/65">
                     Target Protein

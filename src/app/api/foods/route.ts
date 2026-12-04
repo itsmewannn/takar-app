@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 
   if (supabase) {
     const { data, error } = await supabase
-      .from("tkpi_foods")
+      .from("food_catalog")
       .select("*")
       .order("name", { ascending: true });
 

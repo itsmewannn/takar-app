@@ -195,9 +195,11 @@ export default function RegisterPage() {
       {/* Header */}
       <header className="relative z-20 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bento-yellow text-[14px] font-extrabold text-[#111111]">
-            TK
-          </span>
+          <img
+            src="/assets/takar-logo.png"
+            alt="TAKAR"
+            className="h-10 w-10 rounded-xl object-contain shadow-sm"
+          />
           <span className="text-[17px] font-extrabold tracking-[-0.03em] text-ink">
             TAKAR
           </span>

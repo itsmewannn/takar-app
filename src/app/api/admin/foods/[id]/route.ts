@@ -5,7 +5,7 @@ import {
   getRuntimeTkpiCatalog,
   upsertRuntimeTkpiFood,
 } from "@/lib/admin-catalog-store";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthenticatedAdminContext } from "@/lib/supabase/server";
 import type { TkpiFood } from "@/types/nutrition.types";
 
 const UpdateAdminFoodSchema = z.object({
@@ -58,9 +58,14 @@ export async function PUT(
       grams_per_unit: parsed.data.grams_per_unit,
     };
 
-    const supabase = getSupabaseServerClient();
-    if (supabase) {
-      await supabase.from("tkpi_foods").upsert(updated).eq("id", id);
+    const adminCtx = await getAuthenticatedAdminContext(request);
+    if (adminCtx?.supabase) {
+      await Promise.all([
+        adminCtx.supabase
+          .from("food_catalog")
+          .upsert({ ...updated, updated_at: new Date().toISOString() }),
+        adminCtx.supabase.from("tkpi_foods").upsert(updated),
+      ]);
     }
 
     upsertRuntimeTkpiFood(updated);
@@ -74,13 +79,17 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const supabase = getSupabaseServerClient();
-  if (supabase) {
-    await supabase.from("tkpi_foods").delete().eq("id", id);
+
+  const adminCtx = await getAuthenticatedAdminContext(request);
+  if (adminCtx?.supabase) {
+    await Promise.all([
+      adminCtx.supabase.from("food_catalog").delete().eq("id", id),
+      adminCtx.supabase.from("tkpi_foods").delete().eq("id", id),
+    ]);
   }
 
   deleteRuntimeTkpiFood(id);
