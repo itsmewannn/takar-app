@@ -5,15 +5,16 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Camera,
-  Droplets,
+  MessageSquare,
   Moon,
   Plus,
   RotateCcw,
-  ScanLine,
   Search,
-  Star,
+  SlidersHorizontal,
   Sun,
+  Utensils,
 } from "lucide-react";
 import { PROFILE_UPDATED_EVENT, useAuth } from "@/components/AuthProvider";
 import { MealTimelineList } from "@/components/dashboard/MealTimelineList";
@@ -810,153 +811,90 @@ export default function DashboardPage() {
   const glassesLogged = Math.round(safeHydrationMl / GLASS_VOLUME_ML);
   const isSelectedToday = selectedYmd === todayYmd;
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-32 transition-colors duration-200">
-      {/* ====================================================================
-          1. HEADER: Avatar Inisial Lavender + Sapaan Tengah + Theme & Search
-          ==================================================================== */}
-      <header className="flex items-center justify-between px-5 pb-3 pt-[max(1.35rem,calc(env(safe-area-inset-top)+0.6rem))]">
-        <Link
-          href="/profil"
-          prefetch={true}
-          aria-label="Buka halaman profil pengguna"
-          className="shrink-0 rounded-full shadow-soft transition-transform duration-200 hover:scale-105 active:scale-95"
-        >
-          <UserAvatar
-            name={displayName}
-            avatarUrl={liveAvatarUrl}
-            avatarPreset={liveAvatarPreset}
-            sizeClass="h-[42px] w-[42px]"
-            textClass="text-[14px]"
-          />
-        </Link>
+  const consumedProtein = roundToOneDecimal(displayedTotals?.protein_g ?? 0);
+  const consumedCarbs = roundToOneDecimal(displayedTotals?.carbs_g ?? 0);
+  const consumedFat = roundToOneDecimal(displayedTotals?.fat_g ?? 0);
+  const proteinKcal = consumedProtein * 4;
+  const carbsKcal = consumedCarbs * 4;
+  const fatKcal = consumedFat * 9;
+  const proteinBarPct = Math.min(100, (proteinKcal / Math.max(1, safeDailyKcal)) * 100);
+  const carbsBarPct = Math.min(
+    Math.max(0, 100 - proteinBarPct),
+    (carbsKcal / Math.max(1, safeDailyKcal)) * 100
+  );
+  const fatBarPct = Math.min(
+    Math.max(0, 100 - proteinBarPct - carbsBarPct),
+    (fatKcal / Math.max(1, safeDailyKcal)) * 100
+  );
+  const totalGlassesGoal = Math.max(
+    4,
+    Math.min(12, Math.round(safeHydrationGoalMl / GLASS_VOLUME_ML))
+  );
+  const filledGlasses = Math.min(totalGlassesGoal, glassesLogged);
 
-        <div className="min-w-0 px-2 text-center">
-          <h1 className="truncate text-[18px] font-extrabold tracking-[-0.03em] text-ink">
-            Hello, {displayName}
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas pb-28 transition-colors duration-200">
+      {/* ====================================================================
+          1. HEADER — Quiet context bar (56px, 4px grid, no generic greeting)
+          ==================================================================== */}
+      <header className="flex items-center justify-between px-4 pb-3 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
+        <div className="min-w-0">
+          <h1 className="truncate text-[20px] font-medium leading-tight tracking-[-0.015em] text-ink">
+            {isSelectedToday ? "Hari ini" : selectedYmd}
           </h1>
-          <p className="text-[12px] font-medium text-ink-secondary">
-            Today, {headerDateLabel}
+          <p className="mt-0.5 font-mono text-[12px] leading-4 text-[var(--color-ink-muted)] tabular-nums">
+            {headerDateLabel} · target {safeDailyKcal.toLocaleString("id-ID")} kkal
           </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Aktifkan Light Mode" : "Aktifkan Dark Mode"
-            }
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-hairline bg-surface text-ink transition-transform duration-200 hover:scale-105 active:scale-95"
+            onClick={() => setSearchDrawerOpen(true)}
+            aria-label="Cari makanan di katalog TKPI"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-hairline bg-surface text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
           >
-            {theme === "dark" ? (
-              <Sun className="h-[18px] w-[18px] text-bento-yellow" strokeWidth={2} />
-            ) : (
-              <Moon className="h-[17px] w-[17px]" strokeWidth={2} />
-            )}
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
-            onClick={() => setSearchDrawerOpen(true)}
-            aria-label="Cari makanan di katalog TKPI"
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-hairline bg-surface text-ink transition-transform duration-200 hover:scale-105 active:scale-95"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"
+            }
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-hairline bg-surface text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
           >
-            <Search className="h-[18px] w-[18px]" strokeWidth={2.1} />
+            {theme === "dark" ? (
+              <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            )}
           </button>
+
+          <Link
+            href="/profil"
+            prefetch={true}
+            aria-label="Buka profil pengguna"
+            className="shrink-0 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
+          >
+            <UserAvatar
+              name={displayName}
+              avatarUrl={liveAvatarUrl}
+              avatarPreset={liveAvatarPreset}
+              sizeClass="h-9 w-9 rounded-[10px]"
+              textClass="text-[12px]"
+            />
+          </Link>
         </div>
       </header>
 
-      <main className="space-y-5 px-5 pt-2">
+      <main className="space-y-4 px-4 pt-1">
         {/* ==================================================================
-            2. HERO CARD LAVENDER (#B8A4FF) + 3D FITNESS OVERLAPPING
-            ================================================================== */}
-        <section className="group relative overflow-visible rounded-[28px] bg-bento-lavender p-5 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-102">
-          <div className="relative z-10 max-w-[66%]">
-            <span className="inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-[11px] font-bold tracking-tight text-[#111111]">
-              Kalori Harian
-            </span>
-
-            <h2 className="mt-2.5 text-[23px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums text-[#111111]">
-              {consumedKcal.toLocaleString("en-US")} /{" "}
-              {safeDailyKcal.toLocaleString("en-US")} kcal
-            </h2>
-
-            <p className="mt-1 text-[12px] font-semibold text-[#251F42]">
-              {remainingKcal >= 0
-                ? `${remainingKcal.toLocaleString("id-ID")} kkal tersisa`
-                : `Lewat ${Math.abs(remainingKcal).toLocaleString("id-ID")} kkal`}{" "}
-              • {kcalPct}% tercapai
-            </p>
-
-            {/* Progress Bar */}
-            <div className="mt-3 h-2.5 w-full max-w-[206px] overflow-hidden rounded-full bg-white/45">
-              <div
-                className="h-full rounded-full bg-[#111111] transition-all duration-500 ease-out"
-                style={{ width: `${Math.max(kcalPct, consumedKcal > 0 ? 6 : 0)}%` }}
-              />
-            </div>
-
-            {/* Macro Pills (P, C, F) + Streak Pill */}
-            <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-              <span
-                title={`Protein: ${roundToOneDecimal(displayedTotals?.protein_g ?? 0)}g`}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-bento-yellow text-[11px] font-extrabold text-[#111111]"
-              >
-                P
-              </span>
-              <span
-                title={`Karbohidrat: ${roundToOneDecimal(displayedTotals?.carbs_g ?? 0)}g`}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-bento-blue text-[11px] font-extrabold text-[#111111]"
-              >
-                C
-              </span>
-              <span
-                title={`Lemak: ${roundToOneDecimal(displayedTotals?.fat_g ?? 0)}g`}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-bento-mint text-[11px] font-extrabold text-[#111111]"
-              >
-                F
-              </span>
-
-              <StreakBadgeDrawer
-                currentStreak={currentStreak}
-                longestStreak={longestStreak}
-                streakHistory={streakHistory}
-                compactPillLabel={`+${currentStreak}d Streak`}
-                onPreviewStreakTier={(previewDays, previousDays) =>
-                  setStreakCelebration({
-                    open: true,
-                    previousStreak: previousDays,
-                    streakDays: previewDays,
-                    isPreview: true,
-                  })
-                }
-                onPreviewMonthlyMilestone={() =>
-                  setMilestoneModal({
-                    open: true,
-                    monthNumber: Math.max(1, Math.floor(currentStreak / 30) || 1),
-                    streakDays: Math.max(30, currentStreak),
-                    isPreview: true,
-                  })
-                }
-              />
-            </div>
-          </div>
-
-          <img
-            src="/assets/3d/fitness.png"
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            className="bento-3d-shadow pointer-events-none absolute -right-3.5 top-3 z-20 h-[138px] w-[148px] select-none object-contain transition-transform duration-300 group-hover:scale-105"
-          />
-        </section>
-
-        {/* ==================================================================
-            3. HORIZONTAL DATE STRIP (Sun - Sat Kontras Terbalik)
+            2. WEEKLY DATE STRIP — Precision calibration calendar (4px grid)
             ================================================================== */}
         <section aria-label="Pilih tanggal mingguan">
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-2">
             {weekStrip.map((day) => {
               const isSelected = day.ymd === selectedYmd;
 
@@ -967,38 +905,36 @@ export default function DashboardPage() {
                   onClick={() => setSelectedYmd(day.ymd)}
                   aria-pressed={isSelected}
                   className={[
-                    "flex h-[74px] flex-col items-center justify-center rounded-full border transition-all duration-200",
+                    "flex h-14 flex-col items-center justify-center rounded-[12px] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]",
                     isSelected
-                      ? "scale-[1.03] border-[#111111] bg-[#111111] text-white shadow-md dark:border-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
-                      : "border-hairline bg-canvas text-ink hover:scale-102 hover:bg-surface",
+                      ? "border-transparent bg-ink text-canvas"
+                      : "border-hairline bg-surface text-ink hover:bg-subtle",
                   ].join(" ")}
                 >
-                  <div className="mb-1 flex h-3.5 items-center justify-center">
-                    {day.hasStar || isSelected ? (
-                      <Star
-                        className={[
-                          "h-2.5 w-2.5 fill-current",
-                          isSelected
-                            ? "text-bento-yellow dark:text-[#111111]"
-                            : "text-ink",
-                        ].join(" ")}
-                        strokeWidth={2}
-                      />
-                    ) : (
-                      <span className="h-1.5 w-1.5 rounded-full bg-hairline" />
-                    )}
-                  </div>
                   <span
                     className={[
-                      "text-[11px] font-semibold leading-none",
-                      isSelected ? "opacity-80" : "text-ink-secondary",
+                      "text-[11px] font-normal leading-none",
+                      isSelected
+                        ? "text-canvas/75"
+                        : "text-[var(--color-ink-muted)]",
                     ].join(" ")}
                   >
                     {day.dayShort}
                   </span>
-                  <span className="mt-1 text-[13px] font-extrabold leading-none tabular-nums">
+                  <span className="mt-1 font-mono text-[14px] font-medium leading-none tabular-nums">
                     {day.dayNumber}
                   </span>
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      "mt-1.5 h-1 w-1 rounded-full",
+                      day.hasStar
+                        ? isSelected
+                          ? "bg-canvas"
+                          : "bg-[var(--color-accent)]"
+                        : "bg-transparent",
+                    ].join(" ")}
+                  />
                 </button>
               );
             })}
@@ -1006,249 +942,382 @@ export default function DashboardPage() {
         </section>
 
         {/* ==================================================================
-            4. SECTION "TODAY'S PLAN" — BENTO GRID 2 KOLOM ASIMETRIS
+            3. MOMENT 1 — HERO CALIBRATION INSTRUMENT (Calories + Macro Ruler)
             ================================================================== */}
-        <section className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[19px] font-extrabold tracking-[-0.03em] text-ink">
-              {isSelectedToday ? "Today's Plan" : `Plan • ${selectedYmd}`}
-            </h2>
+        <section className="rounded-[16px] border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-normal text-ink-secondary">
+              Asupan harian
+            </span>
 
-            <Link
-              href="/scan"
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[11.5px] font-bold text-ink transition-transform duration-200 hover:scale-105 active:scale-95"
-            >
-              <Camera className="h-3.5 w-3.5" strokeWidth={2.1} />
-              <span>Scan Kamera</span>
-            </Link>
+            <StreakBadgeDrawer
+              currentStreak={currentStreak}
+              longestStreak={longestStreak}
+              streakHistory={streakHistory}
+              compactPillLabel={`${currentStreak} hari`}
+              onPreviewStreakTier={(previewDays, previousDays) =>
+                setStreakCelebration({
+                  open: true,
+                  previousStreak: previousDays,
+                  streakDays: previewDays,
+                  isPreview: true,
+                })
+              }
+              onPreviewMonthlyMilestone={() =>
+                setMilestoneModal({
+                  open: true,
+                  monthNumber: Math.max(1, Math.floor(currentStreak / 30) || 1),
+                  streakDays: Math.max(30, currentStreak),
+                  isPreview: true,
+                })
+              }
+            />
           </div>
 
-          <div className="grid grid-cols-[1.12fr_0.88fr] gap-3.5">
-            {/* KIRI: Kartu Tinggi Warm Yellow (#FFC145) — Makronutrisi */}
-            <Link
-              href="/makan"
-              className="group relative flex min-h-[278px] flex-col justify-between overflow-visible rounded-[28px] bg-bento-yellow p-[18px] text-[#111111] shadow-bento transition-transform duration-200 hover:scale-102"
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="font-mono text-[32px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums">
+              {consumedKcal.toLocaleString("id-ID")}
+            </span>
+            <span className="font-mono text-[14px] font-normal text-[var(--color-ink-muted)] tabular-nums">
+              / {safeDailyKcal.toLocaleString("id-ID")} kkal
+            </span>
+          </div>
+
+          <p className="mt-2 text-[13px] font-normal text-ink-secondary tabular-nums">
+            {remainingKcal >= 0
+              ? `Sisa ${remainingKcal.toLocaleString("id-ID")} kkal`
+              : `Lewat ${Math.abs(remainingKcal).toLocaleString("id-ID")} kkal`}{" "}
+            · {kcalPct}% dari target
+          </p>
+
+          {/* Signature Detail: Precision Calibration Scale Bar + Ruler Ticks */}
+          <div className="mt-4">
+            <div
+              className="flex h-2.5 w-full overflow-hidden rounded-[6px] bg-subtle"
+              role="progressbar"
+              aria-valuenow={kcalPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Persentase asupan kalori harian"
             >
-              <div className="relative z-10">
-                <span className="inline-flex rounded-full bg-white/60 px-2.5 py-1 text-[11px] font-bold tracking-tight text-[#111111]">
-                  Makronutrisi
-                </span>
-
-                <h3 className="mt-2.5 text-[19px] font-extrabold leading-tight tracking-[-0.03em] text-[#111111]">
-                  Macro Target
-                </h3>
-
-                <div className="mt-3 space-y-1.5 text-[12px] tabular-nums">
-                  <div className="flex items-center justify-between pr-2 font-bold text-[#111111]">
-                    <span>Protein</span>
-                    <span>
-                      {roundToOneDecimal(displayedTotals?.protein_g ?? 0)} /{" "}
-                      {safeDailyProtein}g
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pr-2 font-semibold text-[#111111]/85">
-                    <span>Karbo</span>
-                    <span>
-                      {roundToOneDecimal(displayedTotals?.carbs_g ?? 0)} /{" "}
-                      {safeDailyCarbs}g
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pr-2 font-semibold text-[#111111]/85">
-                    <span>Lemak</span>
-                    <span>
-                      {roundToOneDecimal(displayedTotals?.fat_g ?? 0)} /{" "}
-                      {safeDailyFat}g
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3D Mangkuk Makanan Overlapping di Kanan Bawah */}
-              <img
-                src="/assets/3d/food-bowl.png"
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                className="bento-3d-shadow pointer-events-none absolute -right-3.5 bottom-[46px] z-20 h-[76px] w-[118px] select-none object-contain transition-transform duration-300 group-hover:scale-105"
-              />
-
-              {/* Footer Persentase Target Protein */}
-              <div className="relative z-10 mt-auto flex items-center gap-2 pt-16">
-                <img
-                  src="/assets/takar-logo.png"
-                  alt="TAKAR"
-                  className="h-[30px] w-[30px] shrink-0 rounded-lg object-contain shadow-sm"
+              {proteinBarPct > 0 && (
+                <div
+                  className="h-full bg-[var(--color-accent)] transition-[width] duration-300"
+                  style={{ width: `${proteinBarPct}%` }}
                 />
-                <div className="min-w-0 leading-tight">
-                  <span className="block text-[10px] font-semibold text-[#111111]/65">
-                    Target Protein
-                  </span>
-                  <span className="block text-[12px] font-extrabold tabular-nums text-[#111111]">
-                    {proteinPct}% Tercapai
-                  </span>
-                </div>
-              </div>
-            </Link>
-
-            {/* KANAN: 2 Kartu Bertumpuk (Sky Blue Hydration & Soft Pink TAKA AI) */}
-            <div className="flex flex-col gap-3.5">
-              {/* KANAN ATAS: Sky Blue (#93C5FD) — Daily Hydration Tracker */}
-              <div
-                className={[
-                  "group relative flex min-h-[180px] flex-col justify-between overflow-visible rounded-[28px] bg-bento-blue p-4 text-[#111111] shadow-bento transition-transform duration-200",
-                  hydrationPulse ? "scale-[1.03]" : "hover:scale-102",
-                ].join(" ")}
-              >
-                <div className="relative z-10 max-w-[74%]">
-                  <span className="inline-flex rounded-full bg-white/60 px-2.5 py-1 text-[10px] font-bold tracking-tight text-[#111111]">
-                    Hydration
-                  </span>
-
-                  <p className="mt-2.5 text-[17.5px] font-extrabold leading-tight tracking-[-0.02em] tabular-nums text-[#111111]">
-                    {formatLiters(safeHydrationMl)}L /{" "}
-                    {formatLiters(safeHydrationGoalMl)}L
-                  </p>
-
-                  <p className="mt-1 text-[11px] font-semibold leading-snug text-[#111111]/80">
-                    {glassesLogged} Gelas Tercatat
-                  </p>
-                  <p className="text-[11px] font-medium text-[#111111]/65">
-                    Daily Hydration
-                  </p>
-                </div>
-
-                {/* Tombol Cepat +250ml & Reset Kecil */}
-                <div className="relative z-10 mt-3 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleAddWater(GLASS_VOLUME_ML)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-extrabold text-[#111111] shadow-sm transition-transform hover:bg-white active:scale-95"
-                  >
-                    <Plus className="h-3 w-3" strokeWidth={2.5} />
-                    <span>250ml</span>
-                  </button>
-                  {safeHydrationMl > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleAddWater(-GLASS_VOLUME_ML)}
-                      aria-label="Kurangi 1 gelas air"
-                      title="Kurangi 250ml"
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/45 text-[#111111]/75 transition-colors hover:bg-white/75 active:scale-95"
-                    >
-                      <RotateCcw className="h-3 w-3" strokeWidth={2.2} />
-                    </button>
-                  )}
-                </div>
-
-                {/* 3D Botol Minum Biru Overlapping di Kanan Atas */}
-                <img
-                  src="/assets/3d/water-bottle.png"
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                  className="bento-3d-shadow pointer-events-none absolute -right-3 -top-2.5 z-20 h-[96px] w-[62px] select-none object-contain transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+              )}
+              {carbsBarPct > 0 && (
+                <div
+                  className="h-full bg-[#D97706] transition-[width] duration-300 dark:bg-[#F59E0B]"
+                  style={{ width: `${carbsBarPct}%` }}
                 />
-              </div>
-
-              {/* KANAN BAWAH: Soft Pink (#FF85B3) — TAKA AI */}
-              <Link
-                href="/taka-ai"
-                prefetch={true}
-                className="group relative flex min-h-[84px] flex-col justify-between overflow-visible rounded-[28px] bg-bento-pink p-3.5 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-102"
-              >
-                <span className="relative z-10 text-[13px] font-extrabold tracking-[-0.02em] text-[#111111]">
-                  TAKA AI
-                </span>
-
-                <div className="relative z-10 mt-2">
-                  <span className="inline-flex items-center rounded-full bg-[#111111] px-3 py-1.5 text-[11px] font-bold text-white transition-transform group-hover:translate-x-0.5">
-                    Chat →
-                  </span>
-                </div>
-
-                {/* 3D Robot AI Imut Overlapping di Kanan */}
-                <img
-                  src="/assets/3d/robot-ai.png"
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                  className="bento-3d-shadow pointer-events-none absolute -right-2.5 -top-3 z-20 h-[82px] w-[64px] select-none object-contain transition-transform duration-300 group-hover:scale-105"
+              )}
+              {fatBarPct > 0 && (
+                <div
+                  className="h-full bg-[#16A34A] transition-[width] duration-300 dark:bg-[#4CC38A]"
+                  style={{ width: `${fatBarPct}%` }}
                 />
-              </Link>
+              )}
+            </div>
+
+            {/* Calibration Tick Marks (0% - 25% - 50% - 75% - 100%) */}
+            <div
+              aria-hidden="true"
+              className="mt-1.5 flex items-start justify-between px-0.5 font-mono text-[10px] text-[var(--color-ink-muted)] tabular-nums"
+            >
+              {[0, 25, 50, 75, 100].map((mark) => (
+                <div key={mark} className="flex flex-col items-center gap-0.5">
+                  <span className="h-1.5 w-px bg-hairline" />
+                  <span>{mark}%</span>
+                </div>
+              ))}
             </div>
           </div>
+
+          {/* 3-Column Macro Breakdown (aligned numbers, quiet dividers) */}
+          <Link
+            href="/makan"
+            className="mt-4 grid grid-cols-3 gap-3 border-t border-hairline pt-4 transition-colors duration-150 hover:opacity-90"
+          >
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
+                <span className="text-[12px] font-normal text-ink-secondary">
+                  Protein
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[13px] font-medium text-ink tabular-nums">
+                {consumedProtein}
+                <span className="text-[12px] font-normal text-[var(--color-ink-muted)]">
+                  /{safeDailyProtein} g
+                </span>
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-subtle">
+                <div
+                  className="h-full rounded-full bg-[var(--color-accent)]"
+                  style={{ width: `${proteinPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D97706] dark:bg-[#F59E0B]" />
+                <span className="text-[12px] font-normal text-ink-secondary">
+                  Karbo
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[13px] font-medium text-ink tabular-nums">
+                {consumedCarbs}
+                <span className="text-[12px] font-normal text-[var(--color-ink-muted)]">
+                  /{safeDailyCarbs} g
+                </span>
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-subtle">
+                <div
+                  className="h-full rounded-full bg-[#D97706] dark:bg-[#F59E0B]"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((consumedCarbs / Math.max(1, safeDailyCarbs)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A] dark:bg-[#4CC38A]" />
+                <span className="text-[12px] font-normal text-ink-secondary">
+                  Lemak
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[13px] font-medium text-ink tabular-nums">
+                {consumedFat}
+                <span className="text-[12px] font-normal text-[var(--color-ink-muted)]">
+                  /{safeDailyFat} g
+                </span>
+              </p>
+              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-subtle">
+                <div
+                  className="h-full rounded-full bg-[#16A34A] dark:bg-[#4CC38A]"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((consumedFat / Math.max(1, safeDailyFat)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </Link>
         </section>
 
-        {/* Pintasan Non-Blocking ke Kalibrasi Tubuh bila user baru pertama kali masuk */}
+        {/* ==================================================================
+            4. PRIMARY & SECONDARY ACTION ROW (1 Primary + 1 Secondary)
+            ================================================================== */}
+        <section className="grid grid-cols-2 gap-3">
+          <Link
+            href="/makan"
+            className="flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+            <span>Catat makanan</span>
+          </Link>
+
+          <Link
+            href="/scan"
+            className="flex h-10 items-center justify-center gap-2 rounded-[10px] border border-hairline bg-surface px-4 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
+          >
+            <Camera className="h-4 w-4 text-ink-secondary" strokeWidth={1.5} />
+            <span>Scan piring</span>
+          </Link>
+        </section>
+
+        {/* ==================================================================
+            5. MOMENT 2 — TACTILE HYDRATION SCALE (250 ml segments)
+            ================================================================== */}
+        <section
+          className={[
+            "rounded-[16px] border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors duration-150 dark:shadow-none",
+            hydrationPulse ? "border-[var(--color-accent)]" : "",
+          ].join(" ")}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[13px] font-normal text-ink-secondary">
+                Hidrasi
+              </span>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="font-mono text-[20px] font-medium leading-none text-ink tabular-nums">
+                  {formatLiters(safeHydrationMl).replace(".", ",")} L
+                </span>
+                <span className="font-mono text-[12px] text-[var(--color-ink-muted)] tabular-nums">
+                  / {formatLiters(safeHydrationGoalMl).replace(".", ",")} L
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {safeHydrationMl > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleAddWater(-GLASS_VOLUME_ML)}
+                  aria-label="Kurangi 250 ml air"
+                  title="Kurangi 250 ml"
+                  className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-hairline bg-canvas text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink active:scale-[0.98]"
+                >
+                  <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleAddWater(GLASS_VOLUME_ML)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-hairline bg-subtle px-3 font-mono text-[12px] font-medium text-ink transition-colors duration-150 hover:border-[var(--color-accent)] active:scale-[0.98]"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>250 ml</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 10-Glass Graduation Segments */}
+          <div
+            className="mt-4 grid gap-1.5"
+            style={{
+              gridTemplateColumns: `repeat(${totalGlassesGoal}, minmax(0, 1fr))`,
+            }}
+            aria-label={`${glassesLogged} dari ${totalGlassesGoal} gelas tercatat`}
+          >
+            {Array.from({ length: totalGlassesGoal }).map((_, idx) => {
+              const filled = idx < filledGlasses;
+              return (
+                <span
+                  key={idx}
+                  className={[
+                    "h-2.5 rounded-[4px] transition-colors duration-150",
+                    filled
+                      ? "bg-[#3B82F6] dark:bg-[#60A5FA]"
+                      : "bg-subtle",
+                  ].join(" ")}
+                />
+              );
+            })}
+          </div>
+
+          <p className="mt-2 font-mono text-[11px] text-[var(--color-ink-muted)] tabular-nums">
+            {glassesLogged} dari {totalGlassesGoal} gelas · 250 ml per gelas
+          </p>
+        </section>
+
+        {/* ==================================================================
+            6. QUIET TAKA AI CONSULTATION ROW (No stock robot, calm chrome)
+            ================================================================== */}
+        <Link
+          href="/taka-ai"
+          prefetch={true}
+          className="flex items-center justify-between gap-3 rounded-[16px] border border-hairline bg-surface p-4 transition-colors duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+              <MessageSquare className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-medium leading-snug text-ink">
+                Konsultasi TAKA AI
+              </p>
+              <p className="truncate text-[12px] font-normal text-ink-secondary">
+                Saran menu TKPI sesuai sisa makromu
+              </p>
+            </div>
+          </div>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--color-ink-muted)]"
+            strokeWidth={1.5}
+          />
+        </Link>
+
+        {/* Pintasan Kalibrasi Tubuh bila onboarding belum selesai */}
         {profile && !profile.onboarding_completed && (
           <Link
             href="/profile"
-            className="flex items-center justify-between gap-3 rounded-3xl border border-hairline bg-surface px-4 py-3 transition-transform duration-200 hover:scale-[1.01]"
+            className="flex items-center justify-between gap-3 rounded-[16px] border border-hairline bg-surface p-4 transition-colors duration-150 hover:bg-subtle active:scale-[0.98]"
           >
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bento-lavender text-[#111111]">
-                <ScanLine className="h-4 w-4" strokeWidth={2.2} />
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-subtle text-ink-secondary">
+                <SlidersHorizontal
+                  className="h-[18px] w-[18px]"
+                  strokeWidth={1.5}
+                />
               </span>
-              <div>
-                <p className="text-[12.5px] font-extrabold text-ink">
-                  Sesuaikan Profil Tubuh &amp; TDEE
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium leading-snug text-ink">
+                  Kalibrasi profil tubuh
                 </p>
-                <p className="text-[11px] font-medium text-ink-secondary">
-                  Kalibrasi BB, TB, dan target program makanmu kapan saja
+                <p className="truncate text-[12px] font-normal text-ink-secondary">
+                  Sesuaikan berat, tinggi, dan target TDEE
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-bento-yellow px-3 py-1 text-[11px] font-extrabold text-[#111111]">
-              Kalibrasi →
+            <span className="shrink-0 text-[13px] font-medium text-[var(--color-accent)]">
+              Atur
             </span>
           </Link>
         )}
 
         {/* ==================================================================
-            5. TIMELINE LOG MAKAN HARI TERPILIH
+            7. MEAL LOG TIMELINE (Catatan makan)
             ================================================================== */}
-        {displayedMeals.length > 0 ? (
-          <section className="space-y-3 pt-1">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">
-                Log Makan ({displayedMeals.length})
+        <section className="space-y-3 pt-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-[15px] font-medium text-ink">
+                Catatan makan
               </h2>
-              <Link
-                href="/makan"
-                className="rounded-full bg-bento-lavender/35 px-3 py-1 text-[11.5px] font-bold text-ink transition-colors hover:bg-bento-lavender/55"
-              >
-                + Tambah Menu
-              </Link>
+              <span className="font-mono text-[12px] text-[var(--color-ink-muted)] tabular-nums">
+                {displayedMeals.length}
+              </span>
             </div>
 
+            <Link
+              href="/makan"
+              className="text-[13px] font-medium text-[var(--color-accent)] transition-opacity duration-150 hover:opacity-80"
+            >
+              Tambah menu
+            </Link>
+          </div>
+
+          {displayedMeals.length > 0 ? (
             <MealTimelineList
               meals={displayedMeals}
               onDeleteMeal={(id) => void handleDeleteMeal(id)}
             />
-          </section>
-        ) : (
-          <section className="flex items-center justify-between gap-3 rounded-3xl border border-hairline bg-surface px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-bento-mint/35 text-ink">
-                <Droplets className="h-5 w-5" strokeWidth={2} />
-              </span>
-              <div>
-                <p className="text-[13px] font-extrabold text-ink">
-                  Belum ada catatan makan
-                </p>
-                <p className="text-[11.5px] font-medium text-ink-secondary">
-                  Pilih menu dari Katalog TKPI atau scan piringmu
-                </p>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-[16px] border border-hairline bg-surface p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-subtle text-ink-secondary">
+                  <Utensils className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-ink">
+                    Belum ada catatan makan
+                  </p>
+                  <p className="text-[12px] font-normal text-ink-secondary">
+                    Pilih dari katalog TKPI atau pindai piring
+                  </p>
+                </div>
               </div>
+
+              <Link
+                href="/makan"
+                className="shrink-0 rounded-[8px] border border-hairline bg-subtle px-3 py-1.5 text-[12px] font-medium text-ink transition-colors duration-150 hover:border-[var(--color-accent)] active:scale-[0.98]"
+              >
+                Catat
+              </Link>
             </div>
-            <Link
-              href="/makan"
-              className="shrink-0 rounded-full bg-[#111111] px-3.5 py-2 text-[11.5px] font-extrabold text-white transition-transform hover:scale-105 active:scale-95 dark:bg-white dark:text-[#111111]"
-            >
-              + Log Makan
-            </Link>
-          </section>
-        )}
+          )}
+        </section>
       </main>
 
       {/* Lazy-Loaded Modals (Hanya di-mount saat dibutuhkan agar initial load cepat) */}

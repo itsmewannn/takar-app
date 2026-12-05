@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Check, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Loader2, MessageSquare, RotateCcw } from "lucide-react";
 import { PROFILE_UPDATED_EVENT, useAuth } from "@/components/AuthProvider";
 import { BentoInlineLoader } from "@/components/SplashScreen";
 import {
@@ -701,182 +701,129 @@ export default function TakaAiCoachPage() {
   const lastAssistantId =
     [...messages].reverse().find((m) => m.role === "assistant")?.id ?? "";
 
+  void lastAssistantId;
+
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-32 transition-colors duration-200">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-28 transition-colors duration-200">
       {toastMsg && (
         <div className="fixed inset-x-0 top-4 z-50 mx-auto flex max-w-[380px] items-center justify-center px-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2.5 text-[12px] font-bold text-white shadow-float dark:bg-white dark:text-[#111111]">
-            <Check
-              className="h-4 w-4 text-bento-mint dark:text-[#111111]"
-              strokeWidth={2.5}
-            />
+          <div className="inline-flex items-center gap-2 rounded-[10px] border border-hairline bg-ink px-4 py-2.5 text-[13px] font-medium text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+            <Check className="h-4 w-4 text-[#4CC38A]" strokeWidth={1.5} />
             <span>{toastMsg}</span>
           </div>
         </div>
       )}
 
-      {/* ====================================================================
-          1. HEADER TAKA AI COACH + AVATAR ROBOT 3D + RESET & BADGE GOAL
-          ==================================================================== */}
-      <header className="flex items-center justify-between px-5 pb-2.5 pt-[max(1.35rem,calc(env(safe-area-inset-top)+0.6rem))]">
+      {/* 1. HEADER — Quiet chrome, no stock 3D robot */}
+      <header className="flex items-center justify-between px-4 pb-3 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-[46px] w-[46px] shrink-0 items-center justify-center overflow-visible rounded-full bg-[#EFE9FF] dark:bg-[#231F38]">
-            <img
-              src="/assets/3d/robot-ai.png"
-              alt="Maskot TAKA AI"
-              decoding="async"
-              className="bento-3d-shadow pointer-events-none absolute -top-2.5 h-[60px] w-[47px] select-none object-contain"
-            />
-          </div>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
+            <MessageSquare className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          </span>
 
           <div>
-            <h1 className="text-[18px] font-extrabold tracking-[-0.03em] text-ink">
-              TAKA AI Coach
+            <h1 className="text-[18px] font-medium leading-tight tracking-[-0.015em] text-ink">
+              TAKA AI
             </h1>
-            <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#0F766E] dark:text-bento-mint">
-              <span className="h-2 w-2 rounded-full bg-bento-mint" />
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-normal text-ink-secondary">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A] dark:bg-[#4CC38A]" />
               <span>
                 {aiSource === "gemini_2_5_flash"
-                  ? "Gemini 2.5 Flash • Kontekstual"
-                  : "Mode Terkalibrasi TKPI"}
+                  ? "Kontekstual · TKPI"
+                  : "Terkalibrasi TKPI"}
               </span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          <span className="rounded-[8px] border border-hairline bg-surface px-2.5 py-1 font-mono text-[12px] text-ink-secondary">
+            {GOAL_BADGE_MAP[goalKey].badge}
+          </span>
           <button
             type="button"
             onClick={handleResetConversation}
             title="Mulai topik percakapan baru"
             aria-label="Reset percakapan TAKA AI"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface text-ink-secondary transition-transform hover:scale-105 hover:text-ink active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-hairline bg-surface text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink active:scale-[0.98]"
           >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.1} />
+            <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
           </button>
-
-          <span className="rounded-full bg-bento-lavender px-3 py-1 text-[11.5px] font-extrabold text-[#111111]">
-            {GOAL_BADGE_MAP[goalKey].badge}
-          </span>
         </div>
       </header>
 
-      {/* Live Context Strip (Sisa Kalori, Sisa Protein & Air Hari Ini) */}
-      <div className="px-5 pb-1.5">
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface px-3.5 py-2 text-[11px] font-bold tabular-nums text-ink-secondary">
-          <span className="inline-flex items-center gap-1 text-ink">
-            <Sparkles className="h-3 w-3 text-bento-pink" strokeWidth={2.3} />
-            <span>Sisa: {remainingKcal.toLocaleString("id-ID")} kkal</span>
+      {/* Live Context Strip */}
+      <div className="px-4 pb-2">
+        <div className="flex items-center justify-between gap-2 rounded-[12px] border border-hairline bg-surface px-3.5 py-2 font-mono text-[12px] tabular-nums text-ink-secondary">
+          <span className="text-ink">
+            Sisa {remainingKcal.toLocaleString("id-ID")} kkal
           </span>
-          <span>Kurang {remainingProt}g P</span>
-          <span>Air {(hydration.ml / 1000).toFixed(1)}L</span>
+          <span>Kurang {remainingProt} g P</span>
+          <span>Air {(hydration.ml / 1000).toFixed(1).replace(".", ",")} L</span>
         </div>
 
         {fallbackNotice && (
-          <p className="mt-1.5 rounded-2xl bg-bento-yellow/25 px-3 py-1.5 text-[10.5px] font-semibold text-ink dark:bg-bento-yellow/15 dark:text-bento-yellow">
+          <p className="mt-2 rounded-[10px] border border-hairline bg-subtle px-3 py-2 text-[12px] font-normal text-ink-secondary">
             {fallbackNotice}
           </p>
         )}
       </div>
 
-      <main className="flex flex-1 flex-col justify-between space-y-3.5 px-5 pt-1.5">
-        {/* ==================================================================
-            2. MULTI-TURN CONVERSATION STREAM + THINKING INDICATOR
-            ================================================================== */}
+      <main className="flex flex-1 flex-col justify-between space-y-4 px-4 pt-1">
+        {/* 2. MULTI-TURN CONVERSATION STREAM */}
         <div className="space-y-3" aria-live="polite">
           {messages.map((msg) => {
             if (msg.role === "user") {
               return (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-[#111111] px-4 py-3 text-[12.5px] font-medium leading-relaxed text-white shadow-soft dark:bg-[#221E35]">
+                  <div className="max-w-[85%] rounded-[14px] rounded-br-[4px] bg-ink px-4 py-3 text-[13.5px] font-normal leading-relaxed text-canvas">
                     {msg.text}
                   </div>
                 </div>
               );
             }
 
-            const showMascotOnThisBubble =
-              !isThinking && msg.id === lastAssistantId;
-
             return (
               <div
                 key={msg.id}
-                className={[
-                  "relative overflow-visible rounded-[22px] rounded-tl-md border border-hairline bg-surface py-3.5 pl-4 text-[12.5px] font-medium text-ink shadow-soft",
-                  showMascotOnThisBubble ? "pr-[72px]" : "pr-4",
-                ].join(" ")}
+                className="rounded-[14px] rounded-tl-[4px] border border-hairline bg-surface px-4 py-3.5 text-[13.5px] font-normal leading-relaxed text-ink"
               >
                 <FormattedChatText text={msg.text} />
-
-                {showMascotOnThisBubble && (
-                  <img
-                    src="/assets/3d/robot-ai.png"
-                    alt=""
-                    aria-hidden="true"
-                    decoding="async"
-                    className="bento-3d-shadow pointer-events-none absolute -right-2 -top-3 z-20 h-[84px] w-[66px] select-none object-contain"
-                  />
-                )}
               </div>
             );
           })}
 
-          {/* Smooth Typing / Thinking Animation Bubble */}
+          {/* Calm Thinking Indicator */}
           {isThinking && (
-            <div className="relative overflow-visible rounded-[22px] rounded-tl-md border border-hairline bg-surface py-3.5 pl-4 pr-[72px] shadow-soft">
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex items-center gap-1">
-                  <span
-                    className="h-2 w-2 animate-bounce rounded-full bg-bento-lavender"
-                    style={{ animationDelay: "0ms" }}
-                  />
-                  <span
-                    className="h-2 w-2 animate-bounce rounded-full bg-bento-pink"
-                    style={{ animationDelay: "140ms" }}
-                  />
-                  <span
-                    className="h-2 w-2 animate-bounce rounded-full bg-bento-yellow"
-                    style={{ animationDelay: "280ms" }}
-                  />
-                </span>
-                <span className="text-[12px] font-semibold text-ink-secondary">
-                  TAKA sedang meracik saran untukmu...
-                </span>
+            <div className="rounded-[14px] rounded-tl-[4px] border border-hairline bg-surface px-4 py-3">
+              <div className="flex items-center gap-2.5 text-[13px] font-normal text-ink-secondary">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--color-accent)]" strokeWidth={1.5} />
+                <span>Menyusun saran sesuai sisa makromu</span>
               </div>
-
-              <img
-                src="/assets/3d/robot-ai.png"
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                className="bento-3d-shadow animate-taka-float pointer-events-none absolute -right-2 -top-3 z-20 h-[84px] w-[66px] select-none object-contain"
-              />
             </div>
           )}
 
-          {/* ================================================================
-              3. BENTO REKOMENDASI #1 (MINT #6EE7B7) — DETERMINISTIC TKPI
-              ================================================================ */}
+          {/* 3. REKOMENDASI #1 — Deterministic TKPI */}
           {primaryRec && (
-            <section className="rounded-[28px] bg-bento-mint p-4 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-[1.01]">
+            <section className="rounded-[16px] border border-[var(--color-accent)]/35 bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-white/75 px-3 py-1 text-[10.5px] font-extrabold text-[#111111]">
-                  Rekomendasi #1
+                <span className="font-mono text-[11px] font-medium text-[var(--color-accent)]">
+                  Rekomendasi utama
                 </span>
-                <span className="font-mono text-[12px] font-extrabold tabular-nums text-[#111111]">
-                  +{primaryRec.protein_g}g P • {primaryRec.kcal} kkal
+                <span className="font-mono text-[12px] font-medium tabular-nums text-ink">
+                  +{primaryRec.protein_g} g P · {primaryRec.kcal} kkal
                 </span>
               </div>
 
-              <h2 className="mt-2.5 text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[#111111]">
+              <h2 className="mt-2 text-[15px] font-medium leading-snug text-ink">
                 {primaryRec.title}
               </h2>
 
-              <p className="mt-1 font-mono text-[11px] font-semibold text-[#111111]/75">
+              <p className="mt-1 font-mono text-[12px] font-normal text-ink-secondary">
                 {primaryRec.portion_note}
               </p>
 
-              <p className="mt-1.5 text-[12px] font-semibold leading-relaxed text-[#0F3D29]">
+              <p className="mt-1.5 text-[13px] font-normal leading-relaxed text-ink-secondary">
                 {primaryRec.reason}
               </p>
 
@@ -884,53 +831,55 @@ export default function TakaAiCoachPage() {
                 type="button"
                 disabled={loggingMenuId === primaryRec.id}
                 onClick={() => void handleLogRecommendedPackage(primaryRec)}
-                className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65"
+                className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.98] disabled:opacity-60"
               >
                 {loggingMenuId === primaryRec.id ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Mencatat Paket...</span>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                    <span>Mencatat paket</span>
                   </>
                 ) : (
-                  <span>+ Catat Paket Menu Ini</span>
+                  <span>Catat paket menu ini</span>
                 )}
               </button>
             </section>
           )}
 
-          {/* ================================================================
-              4. BENTO REKOMENDASI #2 / OPSI ALTERNATIF (WARM YELLOW #FFC145)
-              ================================================================ */}
+          {/* 4. REKOMENDASI #2 — Alternatif */}
           {secondaryRec && (
-            <div className="rounded-[24px] bg-bento-yellow p-4 text-[#111111] shadow-soft">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[13.5px] font-extrabold tracking-[-0.01em] text-[#111111]">
-                    Alternatif: {secondaryRec.title}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] font-bold tabular-nums text-[#111111]/80">
-                    {secondaryRec.kcal} kkal • +{secondaryRec.protein_g}g
-                    Protein • {secondaryRec.portion_note}
-                  </p>
-                  <p className="mt-1 text-[11.5px] font-medium text-[#111111]/85">
-                    {secondaryRec.reason}
-                  </p>
-                </div>
+            <div className="rounded-[16px] border border-hairline bg-surface p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
+                  Alternatif
+                </span>
+                <span className="font-mono text-[12px] font-medium tabular-nums text-ink">
+                  +{secondaryRec.protein_g} g P · {secondaryRec.kcal} kkal
+                </span>
               </div>
+
+              <p className="mt-1.5 text-[14px] font-medium text-ink">
+                {secondaryRec.title}
+              </p>
+              <p className="mt-0.5 font-mono text-[12px] text-ink-secondary">
+                {secondaryRec.portion_note}
+              </p>
+              <p className="mt-1 text-[13px] font-normal text-ink-secondary">
+                {secondaryRec.reason}
+              </p>
 
               <button
                 type="button"
                 disabled={loggingMenuId === secondaryRec.id}
                 onClick={() => void handleLogRecommendedPackage(secondaryRec)}
-                className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[#111111] text-[11.5px] font-extrabold text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65"
+                className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border border-hairline bg-subtle text-[13px] font-medium text-ink transition-colors duration-150 hover:border-[var(--color-accent)] active:scale-[0.98] disabled:opacity-60"
               >
                 {loggingMenuId === secondaryRec.id ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Mencatat...</span>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                    <span>Mencatat</span>
                   </>
                 ) : (
-                  <span>+ Catat Paket Menu Ini</span>
+                  <span>Catat alternatif ini</span>
                 )}
               </button>
             </div>
@@ -939,10 +888,8 @@ export default function TakaAiCoachPage() {
           <div ref={chatBottomRef} />
         </div>
 
-        {/* ==================================================================
-            5. STICKY BOTTOM COMPOSER: QUICK PROMPT CHIPS + PILL CHAT INPUT
-            ================================================================== */}
-        <div className="space-y-2.5 pt-2">
+        {/* 5. BOTTOM COMPOSER: QUIET PROMPT CHIPS + CLEAN INPUT */}
+        <div className="space-y-2 pt-2">
           <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
             {QUICK_PROMPT_CHIPS.map((chip) => (
               <button
@@ -950,7 +897,7 @@ export default function TakaAiCoachPage() {
                 type="button"
                 disabled={isThinking}
                 onClick={() => handleQuickPromptClick(chip.prompt)}
-                className={`shrink-0 rounded-full ${chip.bgClass} px-3.5 py-1.5 text-[11.5px] font-extrabold text-[#111111] shadow-xs transition-transform hover:scale-105 active:scale-95 disabled:opacity-55`}
+                className="h-8 shrink-0 rounded-[8px] border border-hairline bg-surface px-3 text-[12px] font-normal text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink active:scale-[0.98] disabled:opacity-50"
               >
                 {chip.label}
               </button>
@@ -959,26 +906,26 @@ export default function TakaAiCoachPage() {
 
           <form
             onSubmit={handleFormSubmit}
-            className="flex h-[52px] items-center gap-2 rounded-full border border-hairline bg-surface pl-4 pr-1.5 shadow-soft focus-within:border-bento-lavender"
+            className="flex h-12 items-center gap-2 rounded-[12px] border border-hairline bg-surface pl-3.5 pr-1.5 focus-within:border-[var(--color-accent)]"
           >
             <input
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Diskusi menu, protein, jajanan, olahraga, atau tidur..."
+              placeholder="Tanya menu, protein, atau porsi harian"
               aria-label="Ketik pesan konsultasi ke TAKA AI"
-              className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink placeholder:text-ink-secondary focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-[14px] font-normal text-ink placeholder:text-[var(--color-ink-muted)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={isThinking || !inputText.trim()}
               aria-label="Kirim pesan ke TAKA AI"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-45 dark:bg-white dark:text-[#111111]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-accent)] text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.98] disabled:opacity-40"
             >
               {isThinking ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
               ) : (
-                <ArrowRight className="h-4 w-4" strokeWidth={2.3} />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               )}
             </button>
           </form>

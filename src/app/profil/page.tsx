@@ -526,331 +526,311 @@ export default function UserProfileBentoPage() {
   const safeDailyFat = Number(target?.daily_fat_g) || 60;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-32 transition-colors duration-200">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-28 transition-colors duration-200">
       {toastMsg && (
         <div className="fixed inset-x-0 top-4 z-50 mx-auto flex max-w-[380px] items-center justify-center px-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2.5 text-[12px] font-bold text-white shadow-float dark:bg-white dark:text-[#111111]">
-            <Check
-              className="h-4 w-4 text-bento-mint dark:text-[#111111]"
-              strokeWidth={2.5}
-            />
+          <div className="inline-flex items-center gap-2 rounded-[10px] border border-hairline bg-ink px-4 py-2.5 text-[13px] font-medium text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+            <Check className="h-4 w-4 text-[#4CC38A]" strokeWidth={1.5} />
             <span>{toastMsg}</span>
           </div>
         </div>
       )}
 
-      <main className="space-y-4 px-5 pt-[max(1.4rem,calc(env(safe-area-inset-top)+0.65rem))]">
-        {/* ==================================================================
-            1. KARTU HEADER CUSTOM PROFIL PENGGUNA + TOMBOL EDIT PROFIL
-            ================================================================== */}
-        <section className="rounded-[28px] border border-hairline bg-surface p-4 shadow-soft">
+      <main className="space-y-4 px-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
+        {/* 1. HEADER PROFIL PENGGUNA */}
+        <section className="rounded-[16px] border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={handleOpenCustomModal}
                 aria-label="Ubah foto avatar dan profil"
-                className="group relative shrink-0"
+                className="relative shrink-0 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] active:scale-[0.98]"
               >
                 <UserAvatar
                   name={liveFullName}
                   avatarUrl={liveAvatarUrl}
                   avatarPreset={liveAvatarPreset}
-                  sizeClass="h-15 w-15 h-[58px] w-[58px]"
-                  textClass="text-[18px]"
+                  sizeClass="h-14 w-14 rounded-[12px]"
+                  textClass="text-[16px]"
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-white shadow-sm transition-transform group-hover:scale-110 dark:bg-white dark:text-[#111111]">
-                  <Edit3 className="h-3 w-3" strokeWidth={2.3} />
+                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-[8px] border border-hairline bg-surface text-ink">
+                  <Edit3 className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </span>
               </button>
 
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h1 className="truncate text-[18px] font-extrabold tracking-[-0.02em] text-ink">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h1 className="truncate text-[18px] font-medium leading-tight tracking-[-0.015em] text-ink">
                     {liveFullName}
                   </h1>
                   {liveUsername && (
-                    <span className="rounded-full bg-bento-lavender/35 px-2 py-0.5 text-[10.5px] font-extrabold text-ink dark:bg-bento-lavender dark:text-[#111111]">
+                    <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">
                       @{liveUsername}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 truncate text-[11.5px] font-medium text-ink-secondary">
-                  {user.email} • {ageYears} thn • {weightKg}kg / {heightCm}cm
+                <p className="mt-0.5 truncate font-mono text-[12px] text-ink-secondary tabular-nums">
+                  {ageYears} thn · {weightKg} kg · {heightCm} cm
                 </p>
                 {liveBio && (
-                  <p className="mt-1 line-clamp-2 text-[11.5px] font-semibold text-ink/85">
+                  <p className="mt-1 line-clamp-2 text-[12px] font-normal text-ink-secondary">
                     {liveBio}
                   </p>
                 )}
               </div>
             </div>
 
-            <span className="shrink-0 rounded-full bg-bento-yellow px-3 py-1.5 text-[11.5px] font-extrabold tabular-nums text-[#111111]">
-              {streakDays}d 🔥
+            <span className="shrink-0 rounded-[8px] border border-hairline bg-subtle px-2.5 py-1 font-mono text-[12px] font-medium tabular-nums text-ink">
+              {streakDays} hari
             </span>
           </div>
 
-          <div className="mt-3.5 flex items-center gap-2 border-t border-hairline pt-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-4">
             <button
               type="button"
               onClick={handleOpenCustomModal}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-bento-lavender px-4 text-[12px] font-extrabold text-[#111111] shadow-sm transition-transform hover:scale-[1.01] active:scale-[0.99]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--color-accent)] px-3 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.98]"
             >
-              <Edit3 className="h-3.5 w-3.5" strokeWidth={2.3} />
-              <span>Edit / Custom Profil Lengkap</span>
+              <Edit3 className="h-4 w-4" strokeWidth={1.5} />
+              <span>Edit profil</span>
             </button>
             <Link
               href="/profile"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-subtle px-3.5 text-[12px] font-bold text-ink transition-transform hover:scale-[1.01] active:scale-[0.99]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-hairline bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-subtle active:scale-[0.98]"
             >
-              <ScanLine className="h-3.5 w-3.5 text-bento-pink" strokeWidth={2.2} />
-              <span>3D Scanner</span>
+              <ScanLine className="h-4 w-4 text-ink-secondary" strokeWidth={1.5} />
+              <span>Kalibrasi tubuh</span>
             </Link>
           </div>
         </section>
 
-        {/* ==================================================================
-            2. BENTO ROW TARGET KALORI (MINT) & TARGET PROTEIN (SKY BLUE)
-            ================================================================== */}
-        <section className="grid grid-cols-2 gap-3.5">
-          <div className="rounded-[24px] bg-bento-mint p-4 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-102">
-            <span className="block text-[11px] font-bold text-[#111111]/70">
-              Target Kalori
+        {/* 2. STAT ROW: TARGET KALORI & TARGET PROTEIN */}
+        <section className="grid grid-cols-2 gap-3">
+          <div className="rounded-[16px] border border-hairline bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
+            <span className="block text-[12px] font-normal text-ink-secondary">
+              Target kalori
             </span>
-            <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-[#111111]">
-              {safeDailyKcal.toLocaleString("en-US")} kkal
+            <p className="mt-1.5 font-mono text-[22px] font-medium leading-none tracking-[-0.02em] tabular-nums text-ink">
+              {safeDailyKcal.toLocaleString("id-ID")}
+              <span className="ml-1 text-[12px] font-normal text-[var(--color-ink-muted)]">
+                kkal
+              </span>
             </p>
-            <span className="mt-1 block text-[11px] font-semibold text-[#111111]/75">
-              {GOAL_LABELS[goalKey]} Aktif
+            <span className="mt-2 block text-[12px] font-normal text-[var(--color-ink-muted)]">
+              Program {GOAL_LABELS[goalKey]}
             </span>
           </div>
 
-          <div className="rounded-[24px] bg-bento-blue p-4 text-[#111111] shadow-bento transition-transform duration-200 hover:scale-102">
-            <span className="block text-[11px] font-bold text-[#111111]/70">
-              Target Protein
+          <div className="rounded-[16px] border border-hairline bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
+            <span className="block text-[12px] font-normal text-ink-secondary">
+              Target protein
             </span>
-            <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-[#111111]">
-              {safeDailyProtein}g / hr
+            <p className="mt-1.5 font-mono text-[22px] font-medium leading-none tracking-[-0.02em] tabular-nums text-ink">
+              {safeDailyProtein}
+              <span className="ml-1 text-[12px] font-normal text-[var(--color-ink-muted)]">
+                g/hari
+              </span>
             </p>
-            <span className="mt-1 block text-[11px] font-semibold text-[#111111]/75">
-              BMI {bmi.toFixed(1)} ({getBmiCategory(bmi)})
+            <span className="mt-2 block font-mono text-[12px] font-normal text-[var(--color-ink-muted)] tabular-nums">
+              BMI {bmi.toFixed(1).replace(".", ",")} · {getBmiCategory(bmi)}
             </span>
           </div>
         </section>
 
-        {/* ==================================================================
-            3. PANEL TAMPILAN TEMA & KEAMANAN AKUN (TANPA AKSES ADMIN)
-            ================================================================== */}
-        <section className="rounded-[28px] border border-hairline bg-surface p-4 shadow-soft">
-          <h2 className="px-1 text-[14.5px] font-extrabold tracking-[-0.02em] text-ink">
-            Keamanan Akun &amp; Preferensi
+        {/* 3. PREFERENSI & KEAMANAN AKUN */}
+        <section className="rounded-[16px] border border-hairline bg-surface p-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
+          <h2 className="px-3 pb-1 pt-2 text-[12px] font-medium text-[var(--color-ink-muted)]">
+            Keamanan dan preferensi
           </h2>
 
-          <div className="mt-3 space-y-2">
-            {/* Toggle Light / Dark Mode */}
+          <div className="mt-1 space-y-0.5">
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex w-full items-center justify-between rounded-2xl bg-canvas px-4 py-3 text-left transition-colors hover:bg-subtle/60"
+              className="flex h-11 w-full items-center justify-between rounded-[10px] px-3 text-left transition-colors duration-150 hover:bg-subtle"
             >
-              <span className="flex items-center gap-2.5 text-[12.5px] font-bold text-ink">
+              <span className="flex items-center gap-2.5 text-[14px] font-normal text-ink">
                 {theme === "dark" ? (
-                  <Moon
-                    className="h-4 w-4 text-bento-lavender"
-                    strokeWidth={2.1}
-                  />
+                  <Moon className="h-[18px] w-[18px] text-ink-secondary" strokeWidth={1.5} />
                 ) : (
-                  <Sun className="h-4 w-4 text-amber-500" strokeWidth={2.1} />
+                  <Sun className="h-[18px] w-[18px] text-ink-secondary" strokeWidth={1.5} />
                 )}
-                <span>Mode Tampilan Aplikasi</span>
+                <span>Mode tampilan</span>
               </span>
-              <span className="rounded-full bg-bento-lavender px-3 py-0.5 text-[11px] font-extrabold text-[#111111]">
-                {theme === "dark" ? "Dark Mode" : "Light Mode"}
+              <span className="font-mono text-[12px] text-ink-secondary">
+                {theme === "dark" ? "Gelap" : "Terang"}
               </span>
             </button>
 
-            {/* Ubah Password */}
             <button
               type="button"
               onClick={() => setPasswordModalOpen(true)}
-              className="flex w-full items-center justify-between rounded-2xl bg-canvas px-4 py-3 text-left transition-colors hover:bg-subtle/60"
+              className="flex h-11 w-full items-center justify-between rounded-[10px] px-3 text-left transition-colors duration-150 hover:bg-subtle"
             >
-              <span className="text-[12.5px] font-bold text-ink">
-                Ubah Password &amp; PIN Keamanan
+              <span className="text-[14px] font-normal text-ink">
+                Ubah kata sandi
               </span>
-              <ArrowRight
-                className="h-4 w-4 text-ink-secondary"
-                strokeWidth={2}
-              />
+              <ArrowRight className="h-4 w-4 text-[var(--color-ink-muted)]" strokeWidth={1.5} />
             </button>
 
-            {/* Autentikasi 2 Langkah */}
             <button
               type="button"
               onClick={() => {
                 setTwoFactorEnabled((prev) => !prev);
                 showToast(
                   !twoFactorEnabled
-                    ? "Autentikasi 2 Langkah (2FA) diaktifkan."
-                    : "Autentikasi 2 Langkah (2FA) dinonaktifkan."
+                    ? "Autentikasi 2 langkah diaktifkan."
+                    : "Autentikasi 2 langkah dinonaktifkan."
                 );
               }}
-              className="flex w-full items-center justify-between rounded-2xl bg-canvas px-4 py-3 text-left transition-colors hover:bg-subtle/60"
+              className="flex h-11 w-full items-center justify-between rounded-[10px] px-3 text-left transition-colors duration-150 hover:bg-subtle"
             >
-              <span className="text-[12.5px] font-bold text-ink">
-                Autentikasi 2 Langkah (2FA)
+              <span className="text-[14px] font-normal text-ink">
+                Autentikasi 2 langkah
               </span>
               <span
                 className={[
-                  "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold",
+                  "font-mono text-[12px]",
                   twoFactorEnabled
-                    ? "bg-bento-mint text-[#111111]"
-                    : "bg-subtle text-ink-secondary",
+                    ? "text-[#16A34A] dark:text-[#4CC38A]"
+                    : "text-[var(--color-ink-muted)]",
                 ].join(" ")}
               >
                 {twoFactorEnabled ? "Aktif" : "Nonaktif"}
               </span>
             </button>
 
-            {/* Pintasan Kalibrasi 3D Body Scanner */}
             <Link
               href="/profile"
-              className="flex w-full items-center justify-between rounded-2xl bg-canvas px-4 py-3 transition-colors hover:bg-subtle/60"
+              className="flex h-11 w-full items-center justify-between rounded-[10px] px-3 transition-colors duration-150 hover:bg-subtle"
             >
-              <span className="flex items-center gap-2 text-[12.5px] font-bold text-ink">
-                <ScanLine
-                  className="h-4 w-4 text-bento-pink"
-                  strokeWidth={2.1}
-                />
-                <span>Kalibrasi Ulang 3D Bio-Scanner</span>
+              <span className="flex items-center gap-2.5 text-[14px] font-normal text-ink">
+                <ScanLine className="h-[18px] w-[18px] text-ink-secondary" strokeWidth={1.5} />
+                <span>Kalibrasi ulang tubuh</span>
               </span>
-              <span className="text-[11.5px] font-semibold text-ink-secondary">
+              <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">
                 TDEE &amp; BMI
               </span>
             </Link>
 
-            {/* Keluar Sesi Login */}
             <button
               type="button"
               onClick={() => void signOut()}
-              className="flex w-full items-center justify-between rounded-2xl bg-canvas px-4 py-3 text-left text-terracotta transition-colors hover:bg-terracotta-soft/60"
+              className="flex h-11 w-full items-center justify-between rounded-[10px] px-3 text-left text-[#DC2626] transition-colors duration-150 hover:bg-subtle dark:text-[#E5484D]"
             >
-              <span className="flex items-center gap-2 text-[12.5px] font-extrabold">
-                <LogOut className="h-4 w-4" strokeWidth={2.1} />
-                <span>Keluar dari Akun TAKAR</span>
+              <span className="flex items-center gap-2.5 text-[14px] font-medium">
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <span>Keluar dari akun</span>
               </span>
-              <span className="text-[11px] font-semibold text-ink-secondary">
-                Sesi Aktif
+              <span className="truncate font-mono text-[11px] text-[var(--color-ink-muted)]">
+                {user.email}
               </span>
             </button>
           </div>
         </section>
 
-        {/* ==================================================================
-            4. KARTU SOFT PINK (#FF85B3): TARGET MAKRO, KALORI & AIR HARIAN
-            ================================================================== */}
-        <section className="rounded-[28px] bg-bento-pink p-4 text-[#111111] shadow-bento">
+        {/* 4. TARGET MAKRO, KALORI & AIR HARIAN */}
+        <section className="rounded-[16px] border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[14px] font-extrabold tracking-[-0.02em] text-[#111111]">
-              Target Makro &amp; Kalori Harian
+            <h2 className="text-[15px] font-medium text-ink">
+              Target harian
             </h2>
             <button
               type="button"
               onClick={() => setEditingTarget((prev) => !prev)}
-              className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold text-[#111111] shadow-sm transition-transform hover:scale-105 active:scale-95"
+              className="h-8 rounded-[8px] border border-hairline bg-subtle px-3 text-[12px] font-medium text-ink transition-colors duration-150 hover:border-[var(--color-accent)] active:scale-[0.98]"
             >
-              {editingTarget ? "Tutup" : "Ubah Target"}
+              {editingTarget ? "Tutup" : "Ubah target"}
             </button>
           </div>
 
-          <p className="mt-2 text-[12px] font-extrabold tabular-nums text-[#111111]">
-            Protein {safeDailyProtein}g • Karbo {safeDailyCarbs}g • Lemak{" "}
-            {safeDailyFat}g • Air {formatLiters(hydrationGoalMl)}L
+          <p className="mt-2 font-mono text-[13px] font-medium tabular-nums text-ink">
+            P {safeDailyProtein} g · K {safeDailyCarbs} g · L {safeDailyFat} g · Air{" "}
+            {formatLiters(hydrationGoalMl).replace(".", ",")} L
           </p>
-          <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-[#111111]/80">
-            Program {GOAL_LABELS[goalKey]} Aktif (
-            {safeDailyKcal.toLocaleString("id-ID")} kkal/hari) — kalkulasi
-            deterministik dari profil tubuhmu.
+          <p className="mt-1 text-[12px] font-normal leading-relaxed text-ink-secondary">
+            Program {GOAL_LABELS[goalKey]} ({safeDailyKcal.toLocaleString("id-ID")}{" "}
+            kkal/hari) dihitung deterministik dari profil tubuhmu.
           </p>
 
           {editingTarget && (
             <form
               onSubmit={(e) => void handleSaveTargets(e)}
-              className="mt-3.5 space-y-2.5 rounded-2xl bg-white/75 p-3.5"
+              className="mt-4 space-y-3 border-t border-hairline pt-4"
             >
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="text-[10.5px] font-extrabold text-[#111111]/75">
-                    Target Kalori (kkal)
+                  <span className="text-[12px] font-normal text-ink-secondary">
+                    Target kalori (kkal)
                   </span>
                   <input
                     type="number"
                     value={draftKcal}
                     onChange={(e) => setDraftKcal(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-full bg-white px-3.5 text-[12.5px] font-extrabold tabular-nums text-[#111111] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-hairline bg-canvas px-3 font-mono text-[13px] tabular-nums text-ink focus:border-[var(--color-accent)] focus:outline-none"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-[10.5px] font-extrabold text-[#111111]/75">
-                    Target Protein (g)
+                  <span className="text-[12px] font-normal text-ink-secondary">
+                    Target protein (g)
                   </span>
                   <input
                     type="number"
                     value={draftProt}
                     onChange={(e) => setDraftProt(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-full bg-white px-3.5 text-[12.5px] font-extrabold tabular-nums text-[#111111] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-hairline bg-canvas px-3 font-mono text-[13px] tabular-nums text-ink focus:border-[var(--color-accent)] focus:outline-none"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-[10.5px] font-extrabold text-[#111111]/75">
-                    Target Karbo (g)
+                  <span className="text-[12px] font-normal text-ink-secondary">
+                    Target karbo (g)
                   </span>
                   <input
                     type="number"
                     value={draftCarbs}
                     onChange={(e) => setDraftCarbs(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-full bg-white px-3.5 text-[12.5px] font-extrabold tabular-nums text-[#111111] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-hairline bg-canvas px-3 font-mono text-[13px] tabular-nums text-ink focus:border-[var(--color-accent)] focus:outline-none"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-[10.5px] font-extrabold text-[#111111]/75">
-                    Target Lemak (g)
+                  <span className="text-[12px] font-normal text-ink-secondary">
+                    Target lemak (g)
                   </span>
                   <input
                     type="number"
                     value={draftFat}
                     onChange={(e) => setDraftFat(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-full bg-white px-3.5 text-[12.5px] font-extrabold tabular-nums text-[#111111] focus:outline-none"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-hairline bg-canvas px-3 font-mono text-[13px] tabular-nums text-ink focus:border-[var(--color-accent)] focus:outline-none"
                   />
                 </label>
               </div>
 
               <label className="block">
-                <span className="text-[10.5px] font-extrabold text-[#111111]/75">
-                  Target Hidrasi Harian (ml — cth: 2500 = 2.5L)
+                <span className="text-[12px] font-normal text-ink-secondary">
+                  Target hidrasi harian (ml)
                 </span>
                 <input
                   type="number"
                   step={250}
                   value={draftWaterMl}
                   onChange={(e) => setDraftWaterMl(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-full bg-white px-3.5 text-[12.5px] font-extrabold tabular-nums text-[#111111] focus:outline-none"
+                  className="mt-1 h-10 w-full rounded-[10px] border border-hairline bg-canvas px-3 font-mono text-[13px] tabular-nums text-ink focus:border-[var(--color-accent)] focus:outline-none"
                 />
               </label>
 
               <button
                 type="submit"
                 disabled={savingTarget}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-[12px] font-extrabold text-white transition-transform active:scale-98 disabled:opacity-60"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-hover)] active:scale-[0.98] disabled:opacity-60"
               >
                 {savingTarget ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Menyimpan...</span>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                    <span>Menyimpan</span>
                   </>
                 ) : (
-                  <span>Simpan Target Harian</span>
+                  <span>Simpan target harian</span>
                 )}
               </button>
             </form>
