@@ -88,12 +88,12 @@ export function CameraViewfinder({
       />
 
       {/* Top Header */}
-      <header className="relative z-20 flex items-center justify-between px-5 pb-3 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
+      <header className="relative z-20 flex items-center justify-between px-5 pb-3 pt-[max(1.4rem,calc(env(safe-area-inset-top)+0.65rem))]">
         <div>
-          <span className="inline-flex rounded-full bg-bento-lavender px-3 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#111111]">
-            Kalibrasi Skala
+          <span className="inline-flex rounded-full bg-bento-lavender px-3 py-0.5 text-[11px] font-bold tracking-tight text-[#111111]">
+            Kalibrasi Skala TKPI
           </span>
-          <h1 className="mt-1 text-[18px] font-bold tracking-[-0.01em] text-white">
+          <h1 className="mt-1.5 text-[19px] font-extrabold tracking-[-0.02em] text-white">
             Scan Piring Makan
           </h1>
         </div>
@@ -108,7 +108,7 @@ export function CameraViewfinder({
       </header>
 
       {/* Viewfinder Canvas */}
-      <div className="relative mx-4 my-1 flex flex-1 items-center justify-center overflow-hidden rounded-3xl bg-[#161B22]">
+      <div className="relative mx-5 my-2 flex flex-1 items-center justify-center overflow-hidden rounded-[28px] border border-white/10 bg-[#161B22]">
         <video
           ref={videoRef}
           autoPlay
@@ -164,7 +164,7 @@ export function CameraViewfinder({
       </div>
 
       {/* Bottom Camera Controls */}
-      <footer className="relative z-20 px-7 pb-7 pt-5">
+      <footer className="relative z-20 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         <div className="flex items-center justify-between">
           <button
             type="button"

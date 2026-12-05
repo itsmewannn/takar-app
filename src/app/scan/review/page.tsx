@@ -163,7 +163,7 @@ function ReviewMealContent() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-32">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-36">
       {/* Top Header */}
       <header className="flex items-center justify-between px-5 pb-2 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <div className="flex items-center gap-3">
@@ -232,7 +232,7 @@ function ReviewMealContent() {
       <StickyMacroBar summary={summary} itemCount={items.length} />
 
       {/* Daftar Lauk */}
-      <main className="flex-1 space-y-3.5 px-5 pt-1">
+      <main className="flex-1 space-y-4 px-5 pt-2">
         {items.length === 0 ? (
           <div className="rounded-3xl bg-surface p-3 shadow-soft">
             <EmptyState
@@ -281,7 +281,7 @@ function ReviewMealContent() {
       </main>
 
       {/* Bottom Save Sheet */}
-      <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 rounded-t-3xl bg-surface/95 px-5 py-3.5 shadow-sheet backdrop-blur-sm">
+      <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 rounded-t-[28px] border-t border-hairline bg-surface/95 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3.5 shadow-sheet backdrop-blur-md">
         <Button
           variant="primary"
           size="lg"
